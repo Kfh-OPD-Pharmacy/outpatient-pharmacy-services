@@ -116,14 +116,14 @@ async function saveEntryProgress(box){
   if(!state?.hasActive||view!=='current')return;
   const wanted=box.checked, batch=scope.value==='all', id=(batch?'all':box.dataset.periodId)+'|'+box.dataset.aggregationKey;
   if(savingProgress[id])return;
-  savingProgress[id]=true;box.disabled=true;
+  savingProgress[id]=true;generation++;pending=null;box.disabled=true;
   try{
     const r=await api(batch?'setAggregationEntryProgressBatch':'setAggregationEntryProgress',batch?{pharmacy:'',aggregationKey:box.dataset.aggregationKey,entered:wanted}:{pharmacy:pharmacyArg(),periodId:box.dataset.periodId,aggregationKey:box.dataset.aggregationKey,entered:wanted});
     if(!r.success)throw Error(r.code||'SAVE_FAILED');
     if((batch?!Array.isArray(r.targets)||!r.targets.length:r.periodId!==box.dataset.periodId||r.pharmacy!==pharmacyArg())||r.aggregationKey!==box.dataset.aggregationKey||r.entered!==wanted)throw Error('SAVE_CONFIRMATION_MISMATCH');
     fingerprint=null;notice=tr('Entry progress saved.','تم حفظ تقدم التسجيل.');
   }catch(e){box.checked=!wanted;$('message').textContent=tr('Could not save entry progress: ','تعذر حفظ تقدم التسجيل: ')+e.message;}
-  finally{delete savingProgress[id];box.disabled=false;if(!Object.keys(savingProgress).length)loadSummary();}
+  finally{delete savingProgress[id];if(!Object.keys(savingProgress).length){fingerprint=null;await loadSummary();}if(document.body.contains(box))box.disabled=false;}
 }
 async function closeCurrentPeriod(){
   if(closeArchive.disabled||busy)return;
