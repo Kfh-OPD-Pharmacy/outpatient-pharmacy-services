@@ -119,7 +119,8 @@ async function saveEntryProgress(box){
   try{
     const r=await api('setAggregationEntryProgress',{pharmacy:pharmacyArg(),periodId:box.dataset.periodId,aggregationKey:box.dataset.aggregationKey,entered:wanted});
     if(!r.success)throw Error(r.code||'SAVE_FAILED');
-    fingerprint=null;await loadSummary();
+    if(r.periodId!==box.dataset.periodId||r.pharmacy!==pharmacyArg()||r.aggregationKey!==box.dataset.aggregationKey||r.entered!==wanted)throw Error('SAVE_CONFIRMATION_MISMATCH');
+    fingerprint=null;notice=tr('Entry progress saved.','تم حفظ تقدم التسجيل.');
   }catch(e){box.checked=!wanted;$('message').textContent=tr('Could not save entry progress: ','تعذر حفظ تقدم التسجيل: ')+e.message;}
   finally{delete savingProgress[id];box.disabled=scope.value==='all';if(!Object.keys(savingProgress).length)loadSummary();}
 }
