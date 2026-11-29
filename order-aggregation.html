@@ -46,7 +46,7 @@ reset.remove();
 const enteredHeader=document.createElement('th'), pendingLabel=document.createElement('label'), pendingOnly=document.createElement('input'), progress=document.createElement('div');
 enteredHeader.id='enteredHeader';enteredHeader.hidden=true;document.querySelector('.summary-table thead tr').appendChild(enteredHeader);
 pendingOnly.type='checkbox';pendingOnly.id='pendingOnly';pendingLabel.id='pendingOnlyLabel';pendingLabel.hidden=true;pendingLabel.append(pendingOnly,document.createTextNode(' Pending Only'));$('periodNav').appendChild(pendingLabel);
-progress.id='entryProgress';progress.className='message';progress.hidden=true;$('message').after(progress);
+const entryStartDate=document.createElement('div');entryStartDate.id='entryStartDate';entryStartDate.hidden=true;entryStartDate.style.cssText='margin-top:4px;color:#64748b;font-size:12px;font-weight:400;text-align:center';$('message').after(entryStartDate);progress.id='entryProgress';progress.className='message';progress.hidden=true;entryStartDate.after(progress);const scopeInstruction=document.createElement('div');scopeInstruction.id='scopeInstruction';scopeInstruction.hidden=true;scopeInstruction.style.cssText='margin-top:4px;color:#64748b;font-size:12px;font-weight:400;text-align:center';progress.after(scopeInstruction);
 const closeArchive=document.createElement('button'), closeModal=document.createElement('div');
 closeArchive.id='closeArchive';closeArchive.type='button';closeArchive.disabled=true;closeArchive.hidden=true;closeArchive.textContent='Close & Archive';start.after(closeArchive);
 const historyButton=document.createElement('button'),historyModal=document.createElement('div');historyButton.id='historyButton';historyButton.type='button';historyButton.textContent='History';closeArchive.after(historyButton);historyModal.className='aggregation-details-backdrop';historyModal.id='historyModal';historyModal.innerHTML='<section class="aggregation-details-modal" role="dialog" aria-modal="true"><div class="aggregation-details-head"><h2 id="historyTitle">History</h2><button class="aggregation-details-close" id="historyClose" type="button">×</button></div><div class="toolbar"><input id="historyQuery" type="search" placeholder="Period or pharmacy"><input id="historyFrom" type="date"><input id="historyTo" type="date"></div><div id="historyBody"></div></section>';document.body.appendChild(historyModal);
@@ -82,16 +82,17 @@ function renderState(){
   const signature=JSON.stringify([scope.value,source,items,pendingOnly.checked,items.length?null:lang]);
   if(signature!==fingerprint){
     const scrollX=window.scrollX,scrollY=window.scrollY, panel=document.querySelector('.panel'), left=panel.scrollLeft;
-    tbody.innerHTML=items.map(i=>{const ep=i.entryProgress||{}, editable=active&&scope.value!=='all', target=(ep.targets||[])[0]||'', parts=target.split('|');return `<tr data-medication="${esc(i.medicationName||'-')}" data-entered="${ep.entered===true}"><td><button type="button" class="medication-detail-button" data-entry-source="${source}" data-aggregation-key="${esc(i.aggregationKey||'')}">${esc(i.medicationName||'-')}</button></td>${['kidney','diabetes','outpatient','mail','grandTotal'].map(k=>`<td>${Number(i[k]||0)}</td>`).join('')}${active?`<td><input class="entry-checkbox" type="checkbox" data-period-id="${esc(parts[0]||'')}" data-aggregation-key="${esc(i.aggregationKey||'')}" ${ep.entered?'checked':''} ${editable?'':'disabled'}></td>`:''}</tr>`;}).join('')||`<tr><td colspan="${active?7:6}">${tr('No approved quantities.','لا توجد كميات معتمدة.')}</td></tr>`;
+    tbody.innerHTML=items.map(i=>{const ep=i.entryProgress||{}, editable=active, target=(ep.targets||[])[0]||'', parts=target.split('|'),partial=ep.enteredPeriods>0&&!ep.entered;return `<tr data-medication="${esc(i.medicationName||'-')}" data-entered="${ep.entered===true}"><td><button type="button" class="medication-detail-button" data-entry-source="${source}" data-aggregation-key="${esc(i.aggregationKey||'')}">${esc(i.medicationName||'-')}</button></td>${['kidney','diabetes','outpatient','mail','grandTotal'].map(k=>`<td>${Number(i[k]||0)}</td>`).join('')}${active?`<td><input class="entry-checkbox" type="checkbox" data-period-id="${esc(parts[0]||'')}" data-aggregation-key="${esc(i.aggregationKey||'')}" data-partial="${partial}" ${ep.entered?'checked':''} ${editable?'':'disabled'}></td>`:''}</tr>`;}).join('')||`<tr><td colspan="${active?7:6}">${tr('No approved quantities.','لا توجد كميات معتمدة.')}</td></tr>`;
+    tbody.querySelectorAll('.entry-checkbox[data-partial="true"]').forEach(function(box){box.indeterminate=true;});
     fingerprint=signature;filter();panel.scrollLeft=left;window.scrollTo(scrollX,scrollY);
   }
   document.querySelectorAll('[data-entry-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.entryView===view)));
   enteredHeader.hidden=!active;pendingLabel.hidden=!active;progress.hidden=!active;
   closeArchive.hidden=!active;
-  if(active){const p=state.entryProgress||{entered:0,total:items.length,percent:0};progress.innerHTML=esc(tr('Entry Progress: ','تقدم التسجيل: ')+p.entered+'/'+p.total+' ('+p.percent+'%)')+' <span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Number(p.percent||0)+'" style="display:inline-block;width:120px;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;vertical-align:middle"><span style="display:block;width:'+Math.max(0,Math.min(100,Number(p.percent||0)))+'%;height:100%;background:#168fb3"></span></span>';}
+  if(active){const p=state.entryProgress||{entered:0,total:items.length,percent:0};entryStartDate.hidden=scope.value==='all';entryStartDate.textContent=scope.value==='all'?'':tr('Started: ','تاريخ البدء: ')+periods;progress.innerHTML=esc(tr('Entry Progress: ','تقدم التسجيل: ')+p.entered+'/'+p.total+' ('+p.percent+'%)')+' <span role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Number(p.percent||0)+'" style="display:inline-block;width:120px;height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;vertical-align:middle"><span style="display:block;width:'+Math.max(0,Math.min(100,Number(p.percent||0)))+'%;height:100%;background:#168fb3"></span></span>';scopeInstruction.hidden=true;}else{entryStartDate.hidden=true;scopeInstruction.hidden=true;}
   const periods=(state.activePeriods||[]).map(p=>formatEntryDate(p.startedAt)).filter(Boolean).join(', ');
   const issues=[...new Set((state.issues||[]).map(x=>x.code).filter(Boolean))];
-  $('message').textContent=error||notice||(state.hasActive?(active?tr('Medica Entry in Progress: ','تسجيل ميديكا جارٍ: '):tr('Next Period: ','الفترة القادمة: '))+periods:'')+(scope.value==='all'&&active?tr(' Select a pharmacy to update entry progress.',' اختر صيدلية محددة لتحديث تقدم التسجيل.'):'')+(issues.length?' '+tr('Records require review: ','سجلات تحتاج مراجعة: ')+issues.join(', '):'');
+  $('message').textContent=error||notice||(state.hasActive?(active?tr('Medica Entry in Progress','تسجيل ميديكا جارٍ'):tr('Next Period: ','الفترة القادمة: ')): '')+(issues.length?' '+tr('Records require review: ','سجلات تحتاج مراجعة: ')+issues.join(', '):'');
 }
 async function loadSummary(){
   if(!ready||busy||Object.keys(savingProgress).length||!scope.value)return;
@@ -112,17 +113,17 @@ async function loadSummary(){
   try{await task;}finally{if(pending===task)pending=null;}
 }
 async function saveEntryProgress(box){
-  if(scope.value==='all'||!state?.hasActive||view!=='current')return;
-  const wanted=box.checked, id=box.dataset.periodId+'|'+box.dataset.aggregationKey;
+  if(!state?.hasActive||view!=='current')return;
+  const wanted=box.checked, batch=scope.value==='all', id=(batch?'all':box.dataset.periodId)+'|'+box.dataset.aggregationKey;
   if(savingProgress[id])return;
   savingProgress[id]=true;box.disabled=true;
   try{
-    const r=await api('setAggregationEntryProgress',{pharmacy:pharmacyArg(),periodId:box.dataset.periodId,aggregationKey:box.dataset.aggregationKey,entered:wanted});
+    const r=await api(batch?'setAggregationEntryProgressBatch':'setAggregationEntryProgress',batch?{pharmacy:'',aggregationKey:box.dataset.aggregationKey,entered:wanted}:{pharmacy:pharmacyArg(),periodId:box.dataset.periodId,aggregationKey:box.dataset.aggregationKey,entered:wanted});
     if(!r.success)throw Error(r.code||'SAVE_FAILED');
-    if(r.periodId!==box.dataset.periodId||r.pharmacy!==pharmacyArg()||r.aggregationKey!==box.dataset.aggregationKey||r.entered!==wanted)throw Error('SAVE_CONFIRMATION_MISMATCH');
+    if((batch?!Array.isArray(r.targets)||!r.targets.length:r.periodId!==box.dataset.periodId||r.pharmacy!==pharmacyArg())||r.aggregationKey!==box.dataset.aggregationKey||r.entered!==wanted)throw Error('SAVE_CONFIRMATION_MISMATCH');
     fingerprint=null;notice=tr('Entry progress saved.','تم حفظ تقدم التسجيل.');
   }catch(e){box.checked=!wanted;$('message').textContent=tr('Could not save entry progress: ','تعذر حفظ تقدم التسجيل: ')+e.message;}
-  finally{delete savingProgress[id];box.disabled=scope.value==='all';if(!Object.keys(savingProgress).length)loadSummary();}
+  finally{delete savingProgress[id];box.disabled=false;if(!Object.keys(savingProgress).length)loadSummary();}
 }
 async function closeCurrentPeriod(){
   if(closeArchive.disabled||busy)return;
