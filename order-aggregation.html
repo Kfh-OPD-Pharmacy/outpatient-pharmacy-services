@@ -38,7 +38,7 @@
 const API="https://script.google.com/macros/s/AKfycbwna5ifaRT46qMasogcUbjs6u15PtP7p6vwTNCtNqtQi0Kn8FR6JLtjeborWXNPb4Hz/exec";
 let lang="en",user=null,allowed=[];
 const token=()=>sessionStorage.getItem("unifiedPortalSessionToken")||"";
-const api=(action,data)=>fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action:action,sessionToken:token()},data||{}))}).then(r=>r.json());
+const api=async(action,data)=>{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action:action,sessionToken:token()},data||{}))});let result;try{result=await response.json();}catch(e){throw Error('INVALID_SERVER_RESPONSE');}if(!response.ok)throw Error('HTTP_'+response.status);return result;};
 const esc=v=>String(v==null?"":v).replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const $=id=>document.getElementById(id);
 const scope=$('summaryScope'), tbody=$('body'), start=$('startEntry'), reset=$('reset');
@@ -52,7 +52,7 @@ closeArchive.id='closeArchive';closeArchive.type='button';closeArchive.disabled=
 const historyButton=document.createElement('button'),historyModal=document.createElement('div');historyButton.id='historyButton';historyButton.type='button';historyButton.textContent='History';closeArchive.after(historyButton);historyModal.className='aggregation-details-backdrop';historyModal.id='historyModal';historyModal.innerHTML='<section class="aggregation-details-modal" role="dialog" aria-modal="true"><div class="aggregation-details-head"><h2 id="historyTitle">History</h2><button class="aggregation-details-close" id="historyClose" type="button">×</button></div><div class="toolbar"><input id="historyQuery" type="search" placeholder="Period or pharmacy"><input id="historyFrom" type="date"><input id="historyTo" type="date"></div><div id="historyBody"></div></section>';document.body.appendChild(historyModal);
 closeModal.id='closeArchiveModal';closeModal.className='reset-modal-backdrop';closeModal.innerHTML='<div class="reset-modal" role="dialog" aria-modal="true"><h2 id="closeArchiveTitle">CLOSE & ARCHIVE</h2><p id="closeArchiveText"></p><div class="reset-modal-actions"><button type="button" id="closeArchiveCancel" class="reset-modal-cancel">Cancel</button><button type="button" id="closeArchiveConfirm" class="reset-modal-confirm">Close & Archive</button></div></div>';document.body.appendChild(closeModal);
 ['historyQuery','historyFrom','historyTo'].forEach(function(id){$(id).style.cssText='min-height:32px;padding:6px 10px;border:1px solid #168fb3;border-radius:7px;color:#168fb3;font:13px Arial,sans-serif;max-width:180px';});
-let state=null, view='next', fingerprint=null, generation=0, detailVersion=0, pending=null, ready=false, busy=false, timer=null, error='', notice='', savingProgress={};
+let state=null, view='next', fingerprint=null, generation=0, detailVersion=0, pending=null, ready=false, busy=false, timer=null, error='', notice='', savingProgress={}, progressQueue=Promise.resolve();
 const tr=(en,ar)=>lang==='ar'?ar:en;
 const pharmacyArg=()=>scope.value==='all'?'':scope.value;
 const pharmacyName=p=>({kidney:'KC',diabetes:'DM',outpatient:'OP',mail:'MP'}[p]||p||'-');
@@ -112,18 +112,34 @@ async function loadSummary(){
   pending=task;
   try{await task;}finally{if(pending===task)pending=null;}
 }
-async function saveEntryProgress(box){
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function confirmedProgressSave(action,payload,requestId){
+  for(let attempt=0;attempt<4;attempt++){
+    try{const r=await api(action,Object.assign({},payload,{idempotencyKey:requestId}));
+      if(r&&r.code==='BUSY_RETRY'){await wait(Number(r.retryAfterMs)||600);continue;}
+      return r;
+    }catch(e){if(attempt===3)throw e;await wait(600*(attempt+1));}
+  }
+  throw Error('BUSY_RETRY');
+}
+function saveEntryProgress(box){
   if(!state?.hasActive||view!=='current')return;
   const wanted=box.checked, batch=scope.value==='all', id=(batch?'all':box.dataset.periodId)+'|'+box.dataset.aggregationKey;
   if(savingProgress[id])return;
-  savingProgress[id]=true;generation++;pending=null;box.disabled=true;
-  try{
-    const r=await api(batch?'setAggregationEntryProgressBatch':'setAggregationEntryProgress',batch?{pharmacy:'',aggregationKey:box.dataset.aggregationKey,entered:wanted}:{pharmacy:pharmacyArg(),periodId:box.dataset.periodId,aggregationKey:box.dataset.aggregationKey,entered:wanted});
-    if(!r.success)throw Error(r.code||'SAVE_FAILED');
-    if((batch?!Array.isArray(r.targets)||!r.targets.length:r.periodId!==box.dataset.periodId||r.pharmacy!==pharmacyArg())||r.aggregationKey!==box.dataset.aggregationKey||r.entered!==wanted)throw Error('SAVE_CONFIRMATION_MISMATCH');
-    fingerprint=null;notice=tr('Entry progress saved.','تم حفظ تقدم التسجيل.');
-  }catch(e){box.checked=!wanted;$('message').textContent=tr('Could not save entry progress: ','تعذر حفظ تقدم التسجيل: ')+e.message;}
-  finally{delete savingProgress[id];if(!Object.keys(savingProgress).length){fingerprint=null;await loadSummary();}if(document.body.contains(box))box.disabled=false;}
+  const original=!wanted, storageKey='aggregationEntryProgressRetry:'+id, requestId=sessionStorage.getItem(storageKey)||key();
+  sessionStorage.setItem(storageKey,requestId);savingProgress[id]=true;generation++;pending=null;box.disabled=true;controls();
+  const payload=batch?{pharmacy:'',aggregationKey:box.dataset.aggregationKey,entered:wanted}:{pharmacy:pharmacyArg(),periodId:box.dataset.periodId,aggregationKey:box.dataset.aggregationKey,entered:wanted};
+  const action=batch?'setAggregationEntryProgressBatch':'setAggregationEntryProgress';
+  const work=async()=>{
+    try{
+      const r=await confirmedProgressSave(action,payload,requestId);
+      if(!r||!r.success)throw Error((r&&r.code)||'SAVE_FAILED');
+      if(r.requestId!==requestId||r.aggregationKey!==box.dataset.aggregationKey||r.entered!==wanted||(batch?(!Array.isArray(r.targets)||!r.targets.length):(r.periodId!==box.dataset.periodId||r.pharmacy!==payload.pharmacy)))throw Error('SAVE_CONFIRMATION_MISMATCH');
+      sessionStorage.removeItem(storageKey);fingerprint=null;notice=tr('Entry progress saved.','تم حفظ تقدم التسجيل.');
+    }catch(e){if(document.body.contains(box))box.checked=original;$('message').textContent=tr('Could not save entry progress: ','تعذر حفظ تقدم التسجيل: ')+e.message;}
+    finally{delete savingProgress[id];if(document.body.contains(box))box.disabled=false;controls();if(!Object.keys(savingProgress).length){fingerprint=null;await loadSummary();}}
+  };
+  progressQueue=progressQueue.then(work,work);
 }
 async function closeCurrentPeriod(){
   if(closeArchive.disabled||busy)return;
