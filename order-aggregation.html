@@ -55,7 +55,7 @@ closeModal.id='closeArchiveModal';closeModal.className='reset-modal-backdrop';cl
 let state=null, view='next', fingerprint=null, generation=0, detailVersion=0, pending=null, ready=false, busy=false, timer=null, error='', notice='', savingProgress={}, progressQueue=Promise.resolve();
 const tr=(en,ar)=>lang==='ar'?ar:en;
 const pharmacyArg=()=>scope.value==='all'?'':scope.value;
-const pharmacyName=p=>({kidney:'KC',diabetes:'DM',outpatient:'OP',mail:'MP'}[p]||p||'-');
+const pharmacyName=p=>(lang==='ar'?{kidney:'صيدلية الكلى',diabetes:'صيدلية السكر',outpatient:'صيدلية العيادات',mail:'صيدلية البريد (MP)'}:{kidney:'Kidney Pharmacy',diabetes:'Diabetes Pharmacy',outpatient:'Outpatient Pharmacy',mail:'Mail Pharmacy (MP)'})[p]||p||'-';
 const key=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random();
 function controls(){
   const locked=!ready||!state||busy||!!error||state.hasActive;
@@ -145,9 +145,10 @@ async function closeCurrentPeriod(){
   if(closeArchive.disabled||busy||$('closeArchiveConfirm').disabled)return;
   const periods=(state.activePeriods||[]).filter(p=>scope.value==='all'||p.pharmacy===scope.value);if(!periods.length)return;
   const batch=scope.value==='all',storageKey=batch?'aggregationCloseBatchRetry:'+periods.map(p=>p.id).sort().join('|'):'aggregationCloseRetry:'+periods[0].id,requestKey=sessionStorage.getItem(storageKey)||key();sessionStorage.setItem(storageKey,requestKey);busy=true;controls();
-  try{const r=await api(batch?'closeAggregationEntryPeriodsBatch':'closeAggregationEntryPeriod',batch?{targets:periods.map(p=>({periodId:p.id,pharmacy:p.pharmacy})),idempotencyKey:requestKey}:{pharmacy:scope.value,periodId:periods[0].id,idempotencyKey:requestKey});if(!r.success)throw Error(r.code||'CLOSE_FAILED');sessionStorage.removeItem(storageKey);closeModal.classList.remove('is-open');notice=batch?tr('Periods closed and archived: ','تم إغلاق وأرشفة الفترات: ')+r.periods.length:tr('Period archived: ','تمت أرشفة الفترة: ')+r.archiveId;state=null;fingerprint=null;}
+  let archived=false;
+  try{const r=await api(batch?'closeAggregationEntryPeriodsBatch':'closeAggregationEntryPeriod',batch?{targets:periods.map(p=>({periodId:p.id,pharmacy:p.pharmacy})),idempotencyKey:requestKey}:{pharmacy:scope.value,periodId:periods[0].id,idempotencyKey:requestKey});if(!r.success)throw Error(r.code||'CLOSE_FAILED');sessionStorage.removeItem(storageKey);closeModal.classList.remove('is-open');notice=batch?tr('Periods closed and archived: ','تم إغلاق وأرشفة الفترات: ')+r.periods.length:tr('Period archived: ','تمت أرشفة الفترة: ')+r.archiveId;archived=true;renderState();await wait(3000);notice='';invalidate();}
   catch(e){$('closeArchiveText').textContent=tr('Could not close and archive: ','تعذر إغلاق وأرشفة الفترة: ')+e.message;}
-  finally{busy=false;controls();if(!state)loadSummary();}
+  finally{busy=false;controls();if(archived)await loadSummary();}
 }
 async function loadHistory(){const r=await api('listAggregationArchive',{pharmacy:pharmacyArg(),query:$('historyQuery').value,from:$('historyFrom').value,to:$('historyTo').value});if(!r.success)throw Error(r.code||'HISTORY_FAILED');if(!r.periods.length){$('historyBody').textContent=tr('No archived periods.','لا توجد فترات مؤرشفة.');return;}$('historyBody').innerHTML='<table class="summary-table"><thead><tr><th>'+tr('Period','الفترة')+'</th><th>'+tr('Pharmacy','الصيدلية')+'</th><th>'+tr('Started','البدء')+'</th><th>'+tr('Closed','الإغلاق')+'</th><th>'+tr('Items','الأصناف')+'</th><th>'+tr('Total','الإجمالي')+'</th><th>'+tr('Employee','الموظف')+'</th><th></th></tr></thead><tbody>'+r.periods.map(x=>'<tr><td>'+esc(x.periodId)+'</td><td>'+esc(pharmacyName(x.pharmacy))+'</td><td>'+esc(formatEntryDate(x.startedAt))+'</td><td>'+esc(formatEntryDate(x.closedAt))+'</td><td>'+x.itemCount+'</td><td>'+x.grandTotal+'</td><td>'+esc(x.closedBy)+'</td><td><button data-archive-id="'+esc(x.archiveId)+'" class="archive-detail">'+tr('Details','التفاصيل')+'</button></td></tr>').join('')+'</tbody></table>';}
 async function openArchiveDetails(id){const r=await api('getAggregationArchiveDetails',{pharmacy:pharmacyArg(),archiveId:id});if(!r.success)throw Error(r.code||'ARCHIVE_NOT_FOUND');const w=window.open('','_blank');if(!w)throw Error('POPUP_BLOCKED');w.document.write('<!doctype html><title>Aggregation Archive</title><style>body{font-family:Arial;padding:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px}th{background:#168fb3;color:#fff}</style><h1>'+esc(r.archive.periodId)+'</h1><p>'+esc(pharmacyName(r.archive.pharmacy))+' — '+esc(r.archive.closedAt)+'</p><table><tr><th>Medication</th><th>Quantity</th></tr>'+r.items.map(x=>'<tr><td>'+esc(x.medicationName)+'</td><td>'+x.quantity+'</td></tr>').join('')+'</table><p>Grand Total: '+r.grandTotal+'</p><button onclick="print()">Print</button>');w.document.close();}
@@ -204,14 +205,14 @@ function labels(){
   document.querySelectorAll('.start-entry-cancel,.reset-modal-cancel').forEach(b=>b.textContent=tr('Cancel','إلغاء'));
   document.querySelector('.start-entry-confirm').textContent=tr('Medica Entry','التسجيل في ميديكا');document.querySelector('.reset-modal-confirm').textContent=tr('Reset','إعادة ضبط');
   $('detailOrderHeader').textContent=tr('Order No.','رقم الطلب');$('detailPharmacyHeader').textContent=tr('Pharmacy','الصيدلية');$('detailApprovalHeader').textContent=tr('Approval Date','تاريخ الاعتماد');$('detailQuantityHeader').textContent=tr('Approved Dispensed Q','الكمية المصروفة المعتمدة');
-  const names={kidney:['Kidney Pharmacy','صيدلية الكلى'],diabetes:['Diabetes Pharmacy','صيدلية السكر'],outpatient:['Outpatient Pharmacy','صيدلية العيادات'],mail:['Mail Pharmacy (MP)','صيدلية البريد (MP)'],all:['All Pharmacies','جميع الصيدليات']};
+  const names={all:['All','All'],diabetes:['DM','DM'],outpatient:['OP','OP'],mail:['MP','MP'],kidney:['KC','KC']};
   Array.from(scope.options).forEach(o=>o.textContent=tr(...names[o.value]));
   const heads=document.querySelectorAll('.summary-table th');heads[0].textContent=tr('Medication','الدواء');heads[5].textContent=tr('Grand Total','الإجمالي العام');filter();renderState();
   enteredHeader.textContent=tr('Entered','تم التسجيل');pendingLabel.lastChild.textContent=' '+tr('Pending Only','غير المسجل فقط');
 }
 async function boot(){
   if(!token()){location.replace('index.html');return;}
-  try{const r=await api('validateSession',{service:''});if(!r.success||!r.user)throw Error('INVALID_SESSION');user=r.user;allowed=['kidney','diabetes','outpatient','mail'].filter(p=>user.isAdmin===true||user[p+'OrderAccess']===true);if(user.isAdmin===true)allowed.push('all');if(!allowed.length)throw Error('NO_PERMISSION');scope.innerHTML=allowed.map(p=>`<option value="${p}">${p}</option>`).join('');scope.value=user.isAdmin===true?'all':allowed[0];ready=true;labels();await loadSummary();timer=setInterval(()=>{if(!document.hidden)loadSummary();},30000);}
+  try{const r=await api('validateSession',{service:''});if(!r.success||!r.user)throw Error('INVALID_SESSION');user=r.user;allowed=['kidney','diabetes','outpatient','mail'].filter(p=>user.isAdmin===true||user[p+'OrderAccess']===true);if(user.isAdmin===true)allowed.push('all');if(!allowed.length)throw Error('NO_PERMISSION');const scopeOrder=['all','diabetes','outpatient','mail','kidney'];scope.innerHTML=scopeOrder.filter(p=>allowed.includes(p)).map(p=>`<option value="${p}">${p}</option>`).join('');scope.value=user.isAdmin===true?'all':scopeOrder.find(p=>allowed.includes(p));ready=true;labels();await loadSummary();timer=setInterval(()=>{if(!document.hidden)loadSummary();},30000);}
   catch(e){location.replace('index.html');}
 }
 scope.onchange=()=>{closeDetails();closeDialog('startModal');closeDialog('resetModal');invalidate();loadSummary();};
