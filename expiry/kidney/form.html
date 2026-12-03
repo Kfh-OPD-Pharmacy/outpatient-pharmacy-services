@@ -185,6 +185,12 @@ select{
   margin-bottom:10px
 }
 
+.expiry-label-row{display:flex;align-items:center;gap:7px}
+.expiry-add-btn,.expiry-remove-btn{width:28px;height:28px;min-width:28px;padding:0;border:1px solid #168fb3;border-radius:50%;background:#fff;color:#168fb3;font-size:20px;line-height:1;cursor:pointer}
+.expiry-remove-btn{border-color:#b91c1c;color:#b91c1c;font-size:18px}
+.expiry-add-btn:hover{background:#effaff}.expiry-remove-btn:hover{background:#fff1f2}
+.expiry-date-entry{display:flex;align-items:center;gap:7px;margin-bottom:8px}.expiry-date-entry .expiry-row{flex:1;margin-bottom:0}
+
 .medication-scan-row{
   display:flex;
   justify-content:flex-end;
@@ -1413,10 +1419,13 @@ html,body{overflow-x:hidden}
 
       </div>
 
-      <label id="medExpiryLabel">
-        تاريخ الانتهاء
+      <label class="expiry-label-row" id="medExpiryLabel">
+        <span id="medExpiryLabelText">تاريخ الانتهاء</span>
+        <button type="button" class="expiry-add-btn" id="addExpiryDateBtn" onclick="addExpiryDateEntry()" aria-label="Add expiry date" title="Add expiry date">+</button>
       </label>
 
+      <div id="expiryDatesContainer">
+      <div class="expiry-date-entry">
       <div class="expiry-row">
 
         <select
@@ -1459,6 +1468,8 @@ html,body{overflow-x:hidden}
 
         </select>
 
+      </div>
+      </div>
       </div>
 
       <div class="medication-scan-row">
@@ -1633,6 +1644,9 @@ const text = {
     noMatches:"لا يوجد دواء مطابق في القائمة.",
     medName:"اسم الدواء",
     medExpiry:"تاريخ الانتهاء",
+    addExpiryDate:"إضافة تاريخ انتهاء",
+    removeExpiryDate:"حذف تاريخ الانتهاء",
+    duplicateExpiryDate:"لا يمكن تكرار تاريخ الانتهاء نفسه.",
     scanMedicationQr:"مسح QR الدواء",
     scanMedicationQrHint:"وجّه الكاميرا إلى رمز QR الخاص بالدواء.",
     scanMedicationQrInvalid:"رمز QR غير صالح. استخدم رمز QR الخاص بليبل الدواء.",
@@ -1647,6 +1661,8 @@ const text = {
     pastExpiry:"لا يمكن تسجيل تاريخ انتهاء سابق لتاريخ اليوم.",
     englishNameOnly:"اسم الدواء يجب أن يكون باللغة الإنجليزية فقط.",
     saved:"تم تسجيل الدواء بنجاح.",
+    batchRecovered:"تمت استعادة نتيجة التسجيل السابق بنجاح دون تكرار السجلات.",
+    batchRecoveryRequired:"تعذر تأكيد نتيجة التسجيل السابقة بأمان. لم يتم حفظ أي سجلات إضافية؛ تواصل مع مسؤول النظام.",
     saveFailed:"تعذر حفظ البيانات.",
     conflictTitle:"يوجد تسجيل سابق لنفس الدواء بتاريخ أقدم:",
     replaceOld:"حذف القديم وحفظ الجديد",
@@ -1676,6 +1692,9 @@ const text = {
     noMatches:"No matching medication in the list.",
     medName:"Medication Name",
     medExpiry:"Expiry Date",
+    addExpiryDate:"Add expiry date",
+    removeExpiryDate:"Remove expiry date",
+    duplicateExpiryDate:"The same expiry date cannot be added more than once.",
     scanMedicationQr:"Scan Medication QR",
     scanMedicationQrHint:"Point the camera at the medication QR code.",
     scanMedicationQrInvalid:"Invalid QR code. Use a medication shelf-label QR code.",
@@ -1690,6 +1709,8 @@ const text = {
     pastExpiry:"Expiry date cannot be in the past.",
     englishNameOnly:"Medication name must be in English only.",
     saved:"Medication registered successfully.",
+    batchRecovered:"The previous registration was recovered successfully without duplicating records.",
+    batchRecoveryRequired:"The previous registration result could not be confirmed safely. No additional records were saved; contact the system administrator.",
     saveFailed:"Could not save the data.",
     conflictTitle:"An earlier expiry date is already registered for this medication:",
     replaceOld:"Delete Old and Save New",
@@ -1775,8 +1796,16 @@ function setLanguage(lang){
   document.getElementById("medNameLabel").innerText =
     text[lang].medName;
 
-  document.getElementById("medExpiryLabel").innerText =
+  document.getElementById("medExpiryLabelText").innerText =
     text[lang].medExpiry;
+
+  document.getElementById("addExpiryDateBtn").title =
+    text[lang].addExpiryDate;
+
+  document.getElementById("addExpiryDateBtn").setAttribute(
+    "aria-label",
+    text[lang].addExpiryDate
+  );
 
   document.getElementById("scanMedicationQrBtn").innerText =
     text[lang].scanMedicationQr;
@@ -2161,6 +2190,76 @@ function clearExpiryDate(){
 
 }
 
+function expiryDateFromValues(day, month, year){
+  if (!day || !month || !year) return "";
+  const expiry = year + "-" + month + "-" + day;
+  const check = new Date(expiry + "T12:00:00");
+  return !Number.isNaN(check.getTime()) &&
+    check.getFullYear() === Number(year) &&
+    check.getMonth() + 1 === Number(month) &&
+    check.getDate() === Number(day)
+      ? expiry
+      : "";
+}
+
+function expiryDateOptions(){
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const currentYear = getExpiryCurrentYear();
+  const days = Array.from({length:31}, function(_, index){
+    const value = String(index + 1).padStart(2, "0");
+    return '<option value="' + value + '">' + (index + 1) + '</option>';
+  }).join("");
+  const monthOptions = months.map(function(name, index){
+    const value = String(index + 1).padStart(2, "0");
+    return '<option value="' + value + '">' + name + '</option>';
+  }).join("");
+  const years = Array.from({length:6}, function(_, index){
+    const value = String(currentYear + index);
+    return '<option value="' + value + '">' + value + '</option>';
+  }).join("");
+  return {
+    days:'<option value="">Day</option>' + days,
+    months:'<option value="">Month</option>' + monthOptions,
+    years:'<option value="">Year</option>' + years
+  };
+}
+
+function addExpiryDateEntry(){
+  const options = expiryDateOptions();
+  const entry = document.createElement("div");
+  entry.className = "expiry-date-entry expiry-date-entry-extra";
+  entry.innerHTML =
+    '<div class="expiry-row">' +
+      '<select class="extra-expiry-day" aria-label="Day">' + options.days + '</select>' +
+      '<select class="extra-expiry-month" aria-label="Month">' + options.months + '</select>' +
+      '<select class="extra-expiry-year" aria-label="Year">' + options.years + '</select>' +
+    '</div>' +
+    '<button type="button" class="expiry-remove-btn" aria-label="' + text[currentLang].removeExpiryDate + '" title="' + text[currentLang].removeExpiryDate + '" onclick="removeExpiryDateEntry(this)">×</button>';
+  document.getElementById("expiryDatesContainer").appendChild(entry);
+}
+
+function removeExpiryDateEntry(button){
+  const entry = button && button.closest(".expiry-date-entry-extra");
+  if (entry) entry.remove();
+}
+
+function getAllExpiryDates(){
+  const dates = [getExpiryDate()];
+  document.querySelectorAll(".expiry-date-entry-extra").forEach(function(entry){
+    dates.push(expiryDateFromValues(
+      entry.querySelector(".extra-expiry-day").value,
+      entry.querySelector(".extra-expiry-month").value,
+      entry.querySelector(".extra-expiry-year").value
+    ));
+  });
+  return dates;
+}
+
+function resetExpiryDates(){
+  clearExpiryDate();
+  document.querySelectorAll(".expiry-date-entry-extra").forEach(function(entry){ entry.remove(); });
+}
+
 
 /* =========================================================
    SESSION STORAGE
@@ -2257,6 +2356,18 @@ async function loginEmployee(){
 
   }
 
+  if (expiries.some(function(value){ return value < getRiyadhTodayDate(); })){
+    showResult("error", text[currentLang].pastExpiry);
+    return;
+  }
+
+  if (new Set(expiries).size !== expiries.length){
+    showResult("error", text[currentLang].duplicateExpiryDate);
+    return;
+  }
+
+  await saveMedicationBatch(name, selectedMedication.id, expiries);
+  return;
 
   try{
 
@@ -3427,8 +3538,8 @@ async function submitMedication(){
     ).value.trim();
 
 
-  const expiry =
-    getExpiryDate();
+  const expiries = getAllExpiryDates();
+  const expiry = expiries[0];
   const selectedMedication =
     resolveSelectedMedication(
       name
@@ -3437,7 +3548,7 @@ async function submitMedication(){
 
   if (
     !name ||
-    !expiry
+    expiries.some(function(value){ return !value; })
   ){
 
     showResult(
@@ -3749,6 +3860,51 @@ async function replaceOldAndSave(){
 /* =========================================================
    SAVE
 ========================================================= */
+
+function expiryBatchIdempotencyKey(medicationId, expiries){
+  const key = "expiryBatchRequest:" + selectedPharmacyId + ":" + medicationId + ":" + expiries.slice().sort().join(",");
+  let value = sessionStorage.getItem(key);
+  if (!value){
+    value = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+    sessionStorage.setItem(key, value);
+  }
+  return {storageKey:key, value:value};
+}
+
+async function saveMedicationBatch(name, medicationId, expiries){
+  const request = expiryBatchIdempotencyKey(medicationId, expiries);
+  try{
+    const result = await postApi("addMedicationBatch", {
+      name:name,
+      medicationName:name,
+      medicationId:medicationId,
+      expiryDates:expiries,
+      idempotencyKey:request.value,
+      registeredByUsername:currentEmployeeUsername,
+      registeredByName:currentEmployeeName
+    }, true);
+    if (!result || !result.success){
+      if (isSessionError(result)){
+        handleSessionExpired();
+        return;
+      }
+      showResult("error", result && result.code === "BATCH_RECOVERY_REQUIRED"
+        ? text[currentLang].batchRecoveryRequired
+        : text[currentLang].saveFailed + diagnosticText(result));
+      return;
+    }
+    sessionStorage.removeItem(request.storageKey);
+    showResult("success", result.recovered ? text[currentLang].batchRecovered : text[currentLang].saved);
+    document.getElementById("medName").value = "";
+    resetExpiryDates();
+    pendingMedication = null;
+    selectedMedicationId = "";
+    selectedMedicationName = "";
+    document.getElementById("medNameOptions").style.display = "none";
+  }catch(error){
+    showResult("error", text[currentLang].saveFailed + " [NETWORK_ERROR]");
+  }
+}
 
 async function saveMedication(
   name,
