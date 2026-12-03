@@ -201,10 +201,10 @@ select{
 }
 .medication-input-row{display:flex;align-items:stretch;gap:8px;direction:ltr;flex-wrap:nowrap}
 .medication-input-row .combo-wrap{flex:1 1 auto;min-width:0}
-.medication-input-row .medication-scan-row{flex:0 0 auto;margin:0;align-items:stretch}
+.medication-input-row .medication-scan-row{flex:0 0 auto;margin:0;padding-top:4px;align-items:stretch}
 
 .medication-scan-btn{
-  width:36px;height:36px;min-width:36px;padding:6px;
+  width:36px;height:34px;min-width:36px;padding:5px 6px;
   border:1px solid #168fb3;
   border-radius:8px;
   background:#fff;
@@ -1169,7 +1169,7 @@ html,body{overflow-x:hidden}
 }
 </style>
 <style id="mobile-date-stack-style">@media(max-width:600px){.meta-row>.date-box,.employee-meta>.date-box,.meta-row.unified-meta>.date-box,.employee-meta>.dashboard-date-stack{white-space:normal!important;text-align:center!important;line-height:1.1!important}.mobile-day,.mobile-date{display:block!important;white-space:nowrap!important}.mobile-day{font-size:10px!important}.mobile-date{font-size:10px!important}}</style>
-<style>.pharmacy-selector-wrap{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto;max-width:320px;color:#168fb3;font-weight:700}.pharmacy-selector-wrap select{width:100px;padding:7px 10px;border:1px solid #168fb3;border-radius:6px;background:#fff;color:#18324b}</style></head>
+<style>.pharmacy-selector-wrap{display:flex;align-items:center;justify-content:center;gap:0;margin:12px auto;max-width:320px;color:#168fb3;font-weight:700}.pharmacy-selector-wrap select{width:125px;padding:7px 10px;border:1px solid #168fb3;border-radius:6px;background:#fff;color:#18324b}</style></head>
 
 <body>
 
@@ -1252,7 +1252,7 @@ html,body{overflow-x:hidden}
 
     </div>
 
-    <div class="pharmacy-selector-wrap"><label for="pharmacySelector">Pharmacy</label><select id="pharmacySelector" disabled><option value="">Select pharmacy</option></select></div>
+    <div class="pharmacy-selector-wrap"><select id="pharmacySelector" aria-label="Pharmacy" disabled><option value="">Select pharmacy</option></select></div>
 
   <div id="loginView" class="login-card" style="display:none">
 
