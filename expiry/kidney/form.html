@@ -3604,6 +3604,19 @@ async function submitMedication(){
 
   }
 
+  if (expiries.some(function(value){ return value < getRiyadhTodayDate(); })){
+    showResult("error", text[currentLang].pastExpiry);
+    return;
+  }
+
+  if (new Set(expiries).size !== expiries.length){
+    showResult("error", text[currentLang].duplicateExpiryDate);
+    return;
+  }
+
+  await saveMedicationBatch(name, selectedMedication.id, expiries);
+  return;
+
 
   try{
 
