@@ -199,6 +199,9 @@ select{
   margin:-2px 0 10px;
   direction:ltr
 }
+.medication-input-row{display:flex;align-items:stretch;gap:8px;direction:ltr;flex-wrap:nowrap}
+.medication-input-row .combo-wrap{flex:1 1 auto;min-width:0}
+.medication-input-row .medication-scan-row{flex:0 0 auto;margin:0;align-items:stretch}
 
 .medication-scan-btn{
   width:36px;height:36px;min-width:36px;padding:6px;
@@ -1166,7 +1169,7 @@ html,body{overflow-x:hidden}
 }
 </style>
 <style id="mobile-date-stack-style">@media(max-width:600px){.meta-row>.date-box,.employee-meta>.date-box,.meta-row.unified-meta>.date-box,.employee-meta>.dashboard-date-stack{white-space:normal!important;text-align:center!important;line-height:1.1!important}.mobile-day,.mobile-date{display:block!important;white-space:nowrap!important}.mobile-day{font-size:10px!important}.mobile-date{font-size:10px!important}}</style>
-<style>.pharmacy-selector-wrap{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto;max-width:320px;color:#168fb3;font-weight:700}.pharmacy-selector-wrap select{padding:7px 10px;border:1px solid #168fb3;border-radius:6px;background:#fff;color:#18324b}</style></head>
+<style>.pharmacy-selector-wrap{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto;max-width:320px;color:#168fb3;font-weight:700}.pharmacy-selector-wrap select{width:100px;padding:7px 10px;border:1px solid #168fb3;border-radius:6px;background:#fff;color:#18324b}</style></head>
 
 <body>
 
@@ -1404,6 +1407,7 @@ html,body{overflow-x:hidden}
         اسم الدواء
       </label>
 
+      <div class="medication-input-row">
       <div class="combo-wrap">
 
         <input
@@ -1420,6 +1424,12 @@ html,body{overflow-x:hidden}
           id="medNameOptions">
         </div>
 
+      </div>
+      <div class="medication-scan-row">
+        <button type="button" class="medication-scan-btn" id="scanMedicationQrBtn" onclick="openMedicationQrScanner()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"></path><path d="M7 12h10M7 9h10M7 15h7"></path></svg>
+        </button>
+      </div>
       </div>
 
       <label id="medExpiryLabel">
@@ -1473,12 +1483,6 @@ html,body{overflow-x:hidden}
       </div>
       </div>
       <button type="button" class="expiry-add-btn" id="addExpiryDateBtn" onclick="addExpiryDateEntry()" aria-label="Add expiry date" title="Add expiry date">+</button>
-      </div>
-
-      <div class="medication-scan-row">
-        <button type="button" class="medication-scan-btn" id="scanMedicationQrBtn" onclick="openMedicationQrScanner()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"></path><path d="M7 12h10M7 9h10M7 15h7"></path></svg>
-        </button>
       </div>
 
       <div class="form-actions">
