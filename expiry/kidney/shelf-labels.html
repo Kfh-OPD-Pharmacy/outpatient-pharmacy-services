@@ -467,12 +467,12 @@ input[type="number"]{
 /* New physical label sizes: preserve the approved layout while reserving
    enough breathing room for the logo, medication name, and square QR. */
 .shelf-label.label-size-smallS{padding:2mm;gap:1mm}
-.shelf-label.label-size-smallS .label-exp{width:17mm;height:17mm;padding:1mm}
+.shelf-label.label-size-smallS .label-exp{width:calc(17mm * .85);height:calc(17mm * .85);padding:1mm}
 .shelf-label.label-size-smallS .label-logo-wrap{width:16mm;height:16mm}
 .shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
-.shelf-label.label-size-medium .label-exp{width:23mm;height:23mm;padding:1.5mm}
+.shelf-label.label-size-medium .label-exp{width:calc(23mm * .85);height:calc(23mm * .85);padding:1.5mm}
 .shelf-label.label-size-medium .label-logo-wrap{width:20mm;height:20mm}
-.shelf-label.label-size-large .label-exp{width:27mm;height:27mm}
+.shelf-label.label-size-large .label-exp{width:calc(27mm * .85);height:calc(27mm * .85)}
 .shelf-label.label-size-large .label-logo-wrap{width:28mm;height:28mm}
 
 .shelf-label.high-alert-label{
@@ -593,8 +593,8 @@ input[type="number"]{
   grid-row:1;
   align-self:center;
   justify-self:center;
-  width:clamp(16mm, calc(var(--label-height) - 11mm), 27mm);
-  height:clamp(16mm, calc(var(--label-height) - 11mm), 27mm);
+  width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
   padding:2mm;
   display:flex;
   align-items:center;
