@@ -1560,6 +1560,9 @@ let centralMedicationList =
 let centralMedicationListUpdatedAt =
   0;
 
+/* Page-memory catalog only: it is deliberately never persisted between visits. */
+const centralMedicationCatalogs = new Map();
+
 const CENTRAL_MEDICATION_LIST_FRESH_MS =
   30000;
 
@@ -3090,8 +3093,7 @@ function renderMedOptions(
     q
       ? medicationSource.filter(
           function(m){
-            return m.name
-              .toLowerCase()
+            return (m.searchName || m.name.toLowerCase())
               .includes(
                 q
               );
@@ -3255,9 +3257,7 @@ function resolveSelectedMedication(
     centralMedicationList.filter(
       function(item){
         return (
-          normalizeCentralMedicationName(
-            item.name
-          ) === normalizedName
+          (item.normalizedName || normalizeCentralMedicationName(item.name)) === normalizedName
         );
       }
     );
@@ -3279,24 +3279,31 @@ function centralMedicationsApiReady(){
 }
 
 
-async function loadCentralMedicationList(){
-  if (!selectedPharmacyId) return;
+async function loadCentralMedicationList(pharmacyId, options){
+  const service = pharmacyId || selectedPharmacyId;
+  const settings = options || {};
+  if (!service) return [];
 
   if (
     !centralMedicationsApiReady()
   ){
 
-    return;
+    return [];
 
   }
 
 
-  try{
+  const existing = centralMedicationCatalogs.get(service);
+  if (!settings.force && existing && Date.now() - existing.updatedAt < CENTRAL_MEDICATION_LIST_FRESH_MS) return existing.list;
+  if (existing && settings.background) return existing.list;
+  if (existing && existing.loadingPromise) return existing.loadingPromise;
+
+  const request = (async function(){ try{
 
     const response =
       await fetch(
         CENTRAL_MEDICATIONS_API_URL +
-          "?action=listMedications&service=" + (selectedPharmacyId || "kidney") + "&_ts=" +
+          "?action=listMedications&service=" + encodeURIComponent(service) + "&_ts=" +
           Date.now()
       );
 
@@ -3311,8 +3318,7 @@ async function loadCentralMedicationList(){
       )
     ){
 
-      centralMedicationList =
-        data.medications
+      const list = data.medications
           .map(
             function(item){
               return {
@@ -3323,7 +3329,9 @@ async function loadCentralMedicationList(){
                 name:
                   item && item.name
                     ? String(item.name).trim()
-                    : ""
+                    : "",
+                normalizedName: normalizeCentralMedicationName(item && item.name ? String(item.name).trim() : ""),
+                searchName: item && item.name ? String(item.name).trim().toLowerCase() : ""
               };
             }
           )
@@ -3336,18 +3344,38 @@ async function loadCentralMedicationList(){
             }
           );
 
-      centralMedicationListUpdatedAt =
-        Date.now();
+      const byId = new Map();
+      list.forEach(function(item){ byId.set(item.id, item); });
+      const catalog = {list:list, byId:byId, updatedAt:Date.now(), loadingPromise:null};
+      centralMedicationCatalogs.set(service, catalog);
+      if (selectedPharmacyId === service) {
+        centralMedicationList = catalog.list;
+        centralMedicationListUpdatedAt = catalog.updatedAt;
+        const input = document.getElementById("medName");
+        const optionsBox = document.getElementById("medNameOptions");
+        if (document.activeElement === input && optionsBox.style.display === "block") renderMedOptions(input.value);
+      }
+      return list;
 
     }
 
   }catch(error){
-
-    centralMedicationList =
-      [];
-
+    return existing ? existing.list : [];
+  } })();
+  if (existing) existing.loadingPromise = request;
+  else centralMedicationCatalogs.set(service, {list:[], byId:new Map(), updatedAt:0, loadingPromise:request});
+  try { return await request; }
+  finally {
+    const catalog = centralMedicationCatalogs.get(service);
+    if (catalog && catalog.loadingPromise === request) catalog.loadingPromise = null;
   }
+}
 
+function refreshCentralMedicationListInBackground_(pharmacyId){
+  const service = pharmacyId || selectedPharmacyId;
+  const catalog = centralMedicationCatalogs.get(service);
+  if (!service || (catalog && Date.now() - catalog.updatedAt < CENTRAL_MEDICATION_LIST_FRESH_MS) || (catalog && catalog.loadingPromise)) return;
+  loadCentralMedicationList(service, {force:true}).catch(function(){});
 }
 
 
@@ -3400,6 +3428,8 @@ let medicationScanStream = null;
 let medicationScanTimer = null;
 let medicationScanBusy = false;
 let medicationScannerReader = null;
+let medicationZxingLoadPromise = null;
+let medicationQrRefreshAttempts = new Set();
 
 function setMedicationScanStatus(message){
   const el = document.getElementById("medicationScanStatus");
@@ -3415,13 +3445,23 @@ function medicationIdFromQr(rawValue){
     : "";
 }
 
-function resolveScannedMedicationQr(rawValue){
+async function resolveScannedMedicationQr(rawValue){
   const medicationId = medicationIdFromQr(rawValue);
   if(!medicationId){
     setMedicationScanStatus(text[currentLang].scanMedicationQrInvalid);
     return false;
   }
-  const medication = centralMedicationList.filter(function(item){ return item && item.id === medicationId; })[0];
+  const pharmacyId = selectedPharmacyId;
+  let catalog = centralMedicationCatalogs.get(pharmacyId);
+  let medication = catalog && catalog.byId.get(medicationId);
+  const refreshKey = pharmacyId + ":" + medicationId;
+  if(!medication && pharmacyId && !medicationQrRefreshAttempts.has(refreshKey)){
+    medicationQrRefreshAttempts.add(refreshKey);
+    await loadCentralMedicationList(pharmacyId, {force:true});
+    if (selectedPharmacyId !== pharmacyId) return false;
+    catalog = centralMedicationCatalogs.get(pharmacyId);
+    medication = catalog && catalog.byId.get(medicationId);
+  }
   if(!medication){
     setMedicationScanStatus(text[currentLang].scanMedicationQrUnavailable);
     return false;
@@ -3430,6 +3470,19 @@ function resolveScannedMedicationQr(rawValue){
   setMedicationScanStatus(text[currentLang].scanMedicationQrRecognized);
   closeMedicationQrScanner();
   return true;
+}
+
+function loadMedicationZxing_(){
+  if(window.ZXing) return Promise.resolve(window.ZXing);
+  if(medicationZxingLoadPromise) return medicationZxingLoadPromise;
+  medicationZxingLoadPromise = new Promise(function(resolve,reject){
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/@zxing/library@0.21.2/umd/index.min.js";
+    script.onload = function(){ resolve(window.ZXing); };
+    script.onerror = function(){ medicationZxingLoadPromise = null; reject(new Error("SCANNER_LIBRARY_UNAVAILABLE")); };
+    document.head.appendChild(script);
+  });
+  return medicationZxingLoadPromise;
 }
 
 async function openMedicationQrScanner(){
@@ -3446,7 +3499,10 @@ async function openMedicationQrScanner(){
     modal.setAttribute("aria-hidden", "false");
     return;
   }
-  await loadCentralMedicationList();
+  medicationQrRefreshAttempts = new Set();
+  const catalog = centralMedicationCatalogs.get(selectedPharmacyId);
+  if(!catalog || !catalog.list.length) await loadCentralMedicationList(selectedPharmacyId);
+  else refreshCentralMedicationListInBackground_(selectedPharmacyId);
   modal.hidden = false;
   modal.setAttribute("aria-hidden", "false");
   setMedicationScanStatus(text[currentLang].cameraStarting);
@@ -3463,25 +3519,17 @@ async function openMedicationQrScanner(){
         try{
           const codes = await detector.detect(video);
           const value = codes.length ? String(codes[0].rawValue || "").trim() : "";
-          if(value){ medicationScanBusy = true; resolveScannedMedicationQr(value); medicationScanBusy = false; }
+          if(value){ medicationScanBusy = true; try{ await resolveScannedMedicationQr(value); }finally{ medicationScanBusy = false; } }
         }catch(error){}
       }, 600);
     }else{
-      if(!window.ZXing){
-        await new Promise(function(resolve,reject){
-          const script = document.createElement("script");
-          script.src = "https://unpkg.com/@zxing/library@0.21.2/umd/index.min.js";
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.appendChild(script);
-        });
-      }
+      if(!window.ZXing) await loadMedicationZxing_();
       if(!window.ZXing || !window.ZXing.BrowserMultiFormatReader) throw new Error("SCANNER_LIBRARY_UNAVAILABLE");
       medicationScannerReader = new window.ZXing.BrowserMultiFormatReader();
       medicationScannerReader.decodeFromVideoElement(video, function(result){
         if(medicationScanBusy || !result) return;
         const value = String(result.getText ? result.getText() : "").trim();
-        if(value){ medicationScanBusy = true; resolveScannedMedicationQr(value); medicationScanBusy = false; }
+        if(value){ medicationScanBusy = true; resolveScannedMedicationQr(value).finally(function(){ medicationScanBusy = false; }); }
       });
     }
   }catch(error){
@@ -4375,13 +4423,9 @@ document.getElementById(
       input.value
     );
 
-    if (
-      Date.now() -
-        centralMedicationListUpdatedAt >=
-        CENTRAL_MEDICATION_LIST_FRESH_MS
-    ){
-
-      loadCentralMedicationList()
+    if (Date.now() - centralMedicationListUpdatedAt >= CENTRAL_MEDICATION_LIST_FRESH_MS){
+      refreshCentralMedicationListInBackground_(selectedPharmacyId);
+      loadCentralMedicationList(selectedPharmacyId)
         .then(
           function(){
 
@@ -4473,7 +4517,7 @@ async function init(){
 
   }
 
-  await loadCentralMedicationList();
+  /* No default pharmacy is selected on entry, so there is no catalog request here. */
 
 }
 
@@ -4488,6 +4532,6 @@ document.addEventListener(
 <script id="unified-user-toolbar-normalizer">(function(){function normalizeUserToolbars(){document.querySelectorAll(".employee-toolbar").forEach(function(toolbar){var back=toolbar.querySelector(".portal-back-button,.back-button"),name=toolbar.querySelector(".employee-name,strong"),logout=toolbar.querySelector(".logout-icon");[logout,name,back].forEach(function(item){if(item)toolbar.appendChild(item)});});}if(document.readyState === "loading"){document.addEventListener("DOMContentLoaded",normalizeUserToolbars,{once:true});}else{normalizeUserToolbars();}})();</script>
 <footer class="developer-signature" aria-label="Project signature"><span class="signature-unit">Pharmacy Services - Outpatient Pharmacy</span><span class="signature-author">Developed by Abdullah Alattas</span></footer>
 <script id="mobile-date-compact-fix">(function(){function compactDate(){var el=document.getElementById('dateBox');if(!el)return;var raw=el.dataset.fullDate||el.textContent.trim();if(raw)el.dataset.fullDate=raw;var m=raw.match(/^(.*?)\s*-\s*(\d{4})-(\d{2})-(\d{2})$/);if(!m)return;var mobile=window.innerWidth<=600;var next=mobile?'<span class="mobile-day">'+m[1]+'</span><span class="mobile-date">'+m[2]+'-'+m[3]+'-'+m[4]+'</span>':m[1]+' - '+m[2]+'-'+m[3]+'-'+m[4];if(el.innerHTML!==next)el.innerHTML=next;}function run(){compactDate();var el=document.getElementById('dateBox');if(el&&!el.dataset.mobileObserver){el.dataset.mobileObserver='1';new MutationObserver(compactDate).observe(el,{childList:true,characterData:true,subtree:true});}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();window.addEventListener('resize',compactDate,{passive:true});})();</script>
-<script>document.addEventListener("DOMContentLoaded",function(){var s=document.getElementById("pharmacySelector"),u;try{u=JSON.parse(sessionStorage.getItem("unifiedPortalUser")||"null")}catch(e){}if(!s)return;var p=[u&&u.isAdmin!==true&&u.diabetesExpiryRegisterAccess?"diabetes":"",u&&u.isAdmin!==true&&u.outpatientExpiryRegisterAccess?"outpatient":"",u&&u.isAdmin!==true&&u.mailExpiryRegisterAccess?"mail":"",u&&u.isAdmin!==true&&u.kidneyExpiryRegisterAccess?"kidney":""];if(u&&u.isAdmin===true)p=["diabetes","outpatient","mail","kidney"];p=p.filter(Boolean);var labels={diabetes:"DM",outpatient:"OP",mail:"MP",kidney:"KC"};s.innerHTML='<option value="">Select pharmacy</option>'+p.map(function(x){return '<option value="'+x+'">'+labels[x]+'</option>';}).join("");s.disabled=!p.length;s.value="";s.addEventListener("change",function(){selectedPharmacyId=s.value;loadCentralMedicationList();});});</script></body>
+<script>document.addEventListener("DOMContentLoaded",function(){var s=document.getElementById("pharmacySelector"),u;try{u=JSON.parse(sessionStorage.getItem("unifiedPortalUser")||"null")}catch(e){}if(!s)return;var p=[u&&u.isAdmin!==true&&u.diabetesExpiryRegisterAccess?"diabetes":"",u&&u.isAdmin!==true&&u.outpatientExpiryRegisterAccess?"outpatient":"",u&&u.isAdmin!==true&&u.mailExpiryRegisterAccess?"mail":"",u&&u.isAdmin!==true&&u.kidneyExpiryRegisterAccess?"kidney":""];if(u&&u.isAdmin===true)p=["diabetes","outpatient","mail","kidney"];p=p.filter(Boolean);var labels={diabetes:"DM",outpatient:"OP",mail:"MP",kidney:"KC"};s.innerHTML='<option value="">Select pharmacy</option>'+p.map(function(x){return '<option value="'+x+'">'+labels[x]+'</option>';}).join("");s.disabled=!p.length;s.value="";s.addEventListener("change",function(){selectedPharmacyId=s.value;var c=centralMedicationCatalogs.get(selectedPharmacyId);centralMedicationList=c?c.list:[];centralMedicationListUpdatedAt=c?c.updatedAt:0;selectedMedicationId="";selectedMedicationName="";document.getElementById("medName").value="";document.getElementById("medNameOptions").style.display="none";loadCentralMedicationList(selectedPharmacyId);});});</script></body>
 </html>
 <script>(function(){var u;try{u=JSON.parse(sessionStorage.getItem("unifiedPortalUser")||"null")}catch(e){}var owner=(u&&String(u.username||"").toLowerCase())||"";if(sessionStorage.getItem("selectedPharmacyOwner")!==owner){sessionStorage.setItem("selectedPharmacyOwner",owner);window.selectedPharmacyId="";}})();</script>
