@@ -3297,22 +3297,18 @@ function fitAllLabelNames(){
 function fitLabelName(element){
   const sizeKey =
     document.getElementById("labelSize").value;
-  const typographyBySize = {
-    standard:{base:18, minimum:12},
-    small:{base:17, minimum:12},
-    smallS:{base:14, minimum:8},
-    medium:{base:16, minimum:10},
-    large:{base:19, minimum:12},
-    tall:{base:18, minimum:13},
-    wide:{base:19, minimum:14}
+  const labelSpec = LABEL_SIZES[sizeKey] || LABEL_SIZES.standard;
+  const widthScale = Number(labelSpec.widthMm || 89) / 89;
+  const heightScale = Number(labelSpec.heightMm || 30) / 30;
+  const areaScale = Math.sqrt(widthScale * heightScale);
+  const sourceText = element.textContent.trim();
+  const lengthAdjustment = sourceText.length > 42 ? -2 : sourceText.length > 28 ? -1 : 0;
+  const typography = {
+    base:Math.max(12, Math.min(28, 18 * areaScale + lengthAdjustment)),
+    minimum:Math.max(8, Math.min(14, 10 * Math.min(widthScale, heightScale) + 2))
   };
-  const typography =
-    typographyBySize[sizeKey] ||
-    typographyBySize.standard;
-  let size =
-    typography.base;
-  const minimumSize =
-    typography.minimum;
+  let size = typography.base;
+  const minimumSize = typography.minimum;
   const parent =
     element.parentElement;
   const primaryName =
