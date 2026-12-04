@@ -464,6 +464,17 @@ input[type="number"]{
   print-color-adjust:exact
 }
 
+/* New physical label sizes: preserve the approved layout while reserving
+   enough breathing room for the logo, medication name, and square QR. */
+.shelf-label.label-size-smallS{padding:2mm;gap:1mm}
+.shelf-label.label-size-smallS .label-exp{width:17mm;height:17mm;padding:1mm}
+.shelf-label.label-size-smallS .label-logo-wrap{width:16mm;height:16mm}
+.shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
+.shelf-label.label-size-medium .label-exp{width:23mm;height:23mm;padding:1.5mm}
+.shelf-label.label-size-medium .label-logo-wrap{width:20mm;height:20mm}
+.shelf-label.label-size-large .label-exp{width:27mm;height:27mm}
+.shelf-label.label-size-large .label-logo-wrap{width:28mm;height:28mm}
+
 .shelf-label.high-alert-label{
   color:#b91c1c
 }
@@ -1599,6 +1610,21 @@ const LABEL_SIZES = {
     label:"Small",
     widthMm:81,
     heightMm:30
+  },
+  smallS:{
+    label:"Small (S)",
+    widthMm:70,
+    heightMm:30
+  },
+  medium:{
+    label:"Medium (M)",
+    widthMm:80,
+    heightMm:40
+  },
+  large:{
+    label:"Large (L)",
+    widthMm:100,
+    heightMm:55
   },
   tall:{
     label:"Tall",
@@ -3181,6 +3207,8 @@ function createLabelElement(item){
     document.createElement("div");
   label.className =
     "shelf-label";
+  const labelSizeKey = document.getElementById("labelSize").value || "standard";
+  label.classList.add("label-size-" + labelSizeKey.replace(/[^a-z0-9-]/gi, "-"));
 
   const name =
     String(
@@ -3272,6 +3300,9 @@ function fitLabelName(element){
   const typographyBySize = {
     standard:{base:18, minimum:12},
     small:{base:17, minimum:12},
+    smallS:{base:14, minimum:8},
+    medium:{base:16, minimum:10},
+    large:{base:19, minimum:12},
     tall:{base:18, minimum:13},
     wide:{base:19, minimum:14}
   };
