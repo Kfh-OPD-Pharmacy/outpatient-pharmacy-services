@@ -1605,7 +1605,14 @@ async function loginPortal() {
     ).value =
       "";
 
-    refreshCurrentPageFresh();
+    /*
+      The authenticated response already contains the new session token and
+      server-authoritative user permissions. Render it directly instead of
+      reloading this page, which previously triggered an immediate redundant
+      validateSession request. Protected destination pages still validate on
+      their own server-backed initialization paths.
+    */
+    showPortalView(currentUser);
 
   } catch (error) {
     showLoginResult(
