@@ -40,10 +40,12 @@ body{
 .top-bar{
   display:flex;
   align-items:flex-start;
-  justify-content:space-between;
+  justify-content:flex-end;
   gap:12px;
   margin-bottom:8px;
-  direction:ltr
+  direction:ltr;
+  position:relative;
+  min-height:92px
 }
 
 .logo{
@@ -57,8 +59,9 @@ body{
 .official-header{
   width:fit-content;
   max-width:100%;
-  transform:translateY(14px);
+  transform:none;
   border-left:4px solid var(--main)
+  ;position:absolute;left:0;top:0;padding-left:6px;z-index:1
 }
 
 html[dir="rtl"] .official-header{
@@ -467,12 +470,16 @@ input[type="number"]{
 /* New physical label sizes: preserve the approved layout while reserving
    enough breathing room for the logo, medication name, and square QR. */
 .shelf-label.label-size-smallS{padding:2mm;gap:1mm}
-.shelf-label.label-size-smallS .label-exp{width:calc(17mm * .85);height:calc(17mm * .85);padding:1mm}
+.shelf-label.label-size-smallS .label-exp{width:calc(17mm * .72);height:calc(17mm * .72);padding:.8mm}
 .shelf-label.label-size-smallS .label-logo-wrap{width:16mm;height:16mm}
 .shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
-.shelf-label.label-size-medium .label-exp{width:calc(23mm * .85);height:calc(23mm * .85);padding:1.5mm}
+.shelf-label.label-size-medium .label-exp{width:calc(23mm * .78);height:calc(23mm * .78);padding:1.2mm}
 .shelf-label.label-size-medium .label-logo-wrap{width:20mm;height:20mm}
-.shelf-label.label-size-large .label-exp{width:calc(27mm * .85);height:calc(27mm * .85)}
+.shelf-label.label-size-standard .label-exp{width:calc(19mm * .80);height:calc(19mm * .80);padding:1.2mm}
+.shelf-label.label-size-small .label-exp{width:calc(18mm * .76);height:calc(18mm * .76);padding:1mm}
+.shelf-label.label-size-large .label-exp{width:calc(27mm * .86);height:calc(27mm * .86);padding:1.5mm}
+.shelf-label.label-size-tall .label-exp{width:calc(24mm * .82);height:calc(24mm * .82);padding:1.3mm}
+.shelf-label.label-size-wide .label-exp{width:calc(31mm * .88);height:calc(31mm * .88);padding:1.7mm}
 .shelf-label.label-size-large .label-logo-wrap{width:28mm;height:28mm}
 
 .shelf-label.high-alert-label{
@@ -497,8 +504,8 @@ input[type="number"]{
 }
 
 .label-name{
-  font-size:18px;
-  line-height:1.08;
+  font-size:20px;
+  line-height:1.04;
   font-weight:800;
   width:100%;
   max-width:100%;
@@ -597,6 +604,7 @@ input[type="number"]{
   height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
   padding:2mm;
   display:flex;
+  flex-direction:column;
   align-items:center;
   justify-content:center;
   background:#fff;
@@ -606,12 +614,16 @@ input[type="number"]{
 
 .label-qr{
   width:100%;
-  height:100%;
+  height:calc(100% - 7mm);
   aspect-ratio:1 / 1;
   display:block;
   object-fit:contain;
   image-rendering:auto
 }
+
+.label-expiry-table{width:100%;height:6mm;margin-top:1mm;display:flex;align-items:center;justify-content:center;gap:.8mm;overflow:hidden;color:#18324b;font-size:clamp(5px,.75vw,7px);line-height:1;font-weight:800;white-space:nowrap}
+.label-expiry-table span{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:.65mm .8mm;border:1px solid #168fb3;border-radius:.7mm;background:#f0f8fb}
+.label-expiry-empty{color:#64748b;font-weight:700;border:0!important;background:transparent!important}
 
 .label-exp-caption{
   position:absolute;
@@ -693,7 +705,7 @@ input[type="number"]{
   body{padding:10px;background:#fff}
   .container{padding:14px;border-radius:0;box-shadow:none;min-height:100vh}
   .logo{width:84px;height:84px;margin-top:-12px;margin-bottom:-20px}
-  .official-header{transform:translateY(10px)}
+  .official-header{transform:none;left:0;top:0}
   .official-header h2,
   .official-header h3{font-size:12px}
   .page-title{font-size:20px;margin-top:28px;margin-bottom:30px}
@@ -3239,6 +3251,7 @@ function createLabelElement(item){
   const location = shelfLocationText(item);
   const qrImageUrl = expType === "traditional" ? "" : buildMedicationQrImageUrl(item.medicationId, highAlert);
   const showTraditional = expType === "traditional" || expType === "both";
+  const expiryTable = qrImageUrl ? buildLabelExpiryTable(item.expiryDates) : "";
 
   if (highAlert){
     label.classList.add(
@@ -3280,6 +3293,7 @@ function createLabelElement(item){
       (qrImageUrl
         ? "<img class=\"label-qr\" src=\"" + escapeHtml(qrImageUrl) + "\" alt=\"Medication QR\">"
         : traditionalGrid) +
+      expiryTable +
     "</div>" +
     "<div class=\"label-logo-wrap\">" +
       "<img class=\"label-logo\" src=\"../../logo.png\" alt=\"Logo\">" +
@@ -3290,6 +3304,12 @@ function createLabelElement(item){
     label.classList.add("label-with-details");
   }
   return label;
+}
+
+function buildLabelExpiryTable(dates){
+  const values = Array.isArray(dates) ? dates.map(normalizeDate).filter(Boolean).filter(function(value,index,list){ return list.indexOf(value) === index; }).sort() : [];
+  if (!values.length) return '<div class="label-expiry-table"><span class="label-expiry-empty">N/A</span></div>';
+  return '<div class="label-expiry-table" aria-label="Expiry dates">' + values.map(function(value){ return '<span>' + escapeHtml(value) + '</span>'; }).join("") + '</div>';
 }
 
 function fitAllLabelNames(){
@@ -3308,9 +3328,9 @@ function fitLabelName(element){
   const heightScale = Number(labelSpec.heightMm || 30) / 30;
   const areaScale = Math.sqrt(widthScale * heightScale);
   const sourceText = element.textContent.trim();
-  const lengthAdjustment = sourceText.length > 42 ? -2 : sourceText.length > 28 ? -1 : 0;
+  const lengthAdjustment = -Math.min(5, Math.max(0, Math.floor(Math.max(0, sourceText.length - 24) / 8) * 0.75));
   const typography = {
-    base:Math.max(12, Math.min(28, 18 * areaScale + lengthAdjustment)),
+    base:Math.max(13, Math.min(30, 20 * areaScale + lengthAdjustment)),
     minimum:Math.max(8, Math.min(14, 10 * Math.min(widthScale, heightScale) + 2))
   };
   let size = typography.base;
