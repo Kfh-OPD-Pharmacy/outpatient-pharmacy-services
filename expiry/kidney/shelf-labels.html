@@ -611,9 +611,12 @@ input[type="number"]{
 
 .shelf-label.exp-both .label-exp{
   width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
-  height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85 + 8mm);
+  height:100%;
+  align-self:stretch;
+  box-sizing:border-box;
   padding:1mm;
-  gap:1mm;
+  margin-bottom:-2mm;
+  justify-content:space-between;
 }
 .shelf-label.exp-both .label-exp .label-qr{
   width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
@@ -680,7 +683,6 @@ input[type="number"]{
 .shelf-label.exp-both .label-logo-wrap{flex-direction:row;gap:2mm}
 .shelf-label.exp-both .label-logo-wrap .label-logo{flex:0 0 12mm;height:7mm}
 .shelf-label.exp-both .traditional-grid{height:6mm;flex:0 0 6mm;max-width:100%}
-.shelf-label.label-size-large.exp-both .label-exp{height:calc(27mm * .85 + 12mm)}
 .shelf-label.label-size-large.exp-both .traditional-grid{height:10mm;flex-basis:10mm}
 
 .login-result{
