@@ -40,17 +40,15 @@ body{
 .top-bar{
   display:flex;
   align-items:flex-start;
-  justify-content:flex-end;
+  justify-content:flex-start;
   gap:12px;
   margin-bottom:8px;
-  direction:ltr;
-  position:relative;
-  min-height:92px
+  direction:ltr
 }
 
 .logo{
-  width:120px;
-  height:120px;
+  width:76px;
+  height:76px;
   object-fit:contain;
   margin-top:-20px;
   margin-bottom:-28px
@@ -61,7 +59,6 @@ body{
   max-width:100%;
   transform:none;
   border-left:4px solid var(--main)
-  ;position:absolute;left:0;top:0;padding-left:6px;z-index:1
 }
 
 html[dir="rtl"] .official-header{
@@ -81,10 +78,12 @@ html[dir="ltr"] .official-header{
 .official-header h2,
 .official-header h3{
   margin:2px 0;
-  font-size:13px;
+  font-size:11px;
   line-height:1.4;
   color:var(--main)
 }
+.label-pharmacy-name{display:flex;align-items:center;align-self:flex-start;margin:14px 0 0 10px;padding-left:10px;border-left:1px solid var(--main);min-height:44px;color:var(--main);font-size:clamp(12px,1.8vw,18px);font-weight:800;line-height:1.15;white-space:nowrap}
+html[dir="rtl"] .label-pharmacy-name{margin-left:0;margin-right:10px;padding-left:0;padding-right:10px;border-left:0;border-right:1px solid var(--main)}
 
 hr{
   border:none;
@@ -470,16 +469,12 @@ input[type="number"]{
 /* New physical label sizes: preserve the approved layout while reserving
    enough breathing room for the logo, medication name, and square QR. */
 .shelf-label.label-size-smallS{padding:2mm;gap:1mm}
-.shelf-label.label-size-smallS .label-exp{width:calc(17mm * .72);height:calc(17mm * .72);padding:.8mm}
+.shelf-label.label-size-smallS .label-exp{width:calc(17mm * .85);height:calc(17mm * .85);padding:1mm}
 .shelf-label.label-size-smallS .label-logo-wrap{width:16mm;height:16mm}
 .shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
-.shelf-label.label-size-medium .label-exp{width:calc(23mm * .78);height:calc(23mm * .78);padding:1.2mm}
+.shelf-label.label-size-medium .label-exp{width:calc(23mm * .85);height:calc(23mm * .85);padding:1.5mm}
 .shelf-label.label-size-medium .label-logo-wrap{width:20mm;height:20mm}
-.shelf-label.label-size-standard .label-exp{width:calc(19mm * .80);height:calc(19mm * .80);padding:1.2mm}
-.shelf-label.label-size-small .label-exp{width:calc(18mm * .76);height:calc(18mm * .76);padding:1mm}
-.shelf-label.label-size-large .label-exp{width:calc(27mm * .86);height:calc(27mm * .86);padding:1.5mm}
-.shelf-label.label-size-tall .label-exp{width:calc(24mm * .82);height:calc(24mm * .82);padding:1.3mm}
-.shelf-label.label-size-wide .label-exp{width:calc(31mm * .88);height:calc(31mm * .88);padding:1.7mm}
+.shelf-label.label-size-large .label-exp{width:calc(27mm * .85);height:calc(27mm * .85)}
 .shelf-label.label-size-large .label-logo-wrap{width:28mm;height:28mm}
 
 .shelf-label.high-alert-label{
@@ -574,6 +569,9 @@ input[type="number"]{
   print-color-adjust:exact
 }
 
+.label-tags{display:flex;align-items:center;justify-content:center;gap:1.5mm;flex-wrap:wrap;width:100%;min-height:0}
+.label-tags .high-alert-badge,.label-tags .lasa-badge{position:static;transform:none;pointer-events:none}
+
 
 .lasa-badge{
   position:absolute;
@@ -612,18 +610,26 @@ input[type="number"]{
   position:relative
 }
 
+.shelf-label.exp-both .label-exp{
+  width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85 + 8mm);
+  padding:1mm;
+  gap:1mm;
+}
+.shelf-label.exp-both .label-exp .label-qr{
+  width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  flex:0 0 auto;
+}
+
 .label-qr{
   width:100%;
-  height:calc(100% - 7mm);
+  height:100%;
   aspect-ratio:1 / 1;
   display:block;
   object-fit:contain;
   image-rendering:auto
 }
-
-.label-expiry-table{width:100%;height:6mm;margin-top:1mm;display:flex;align-items:center;justify-content:center;gap:.8mm;overflow:hidden;color:#18324b;font-size:clamp(5px,.75vw,7px);line-height:1;font-weight:800;white-space:nowrap}
-.label-expiry-table span{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:.65mm .8mm;border:1px solid #168fb3;border-radius:.7mm;background:#f0f8fb}
-.label-expiry-empty{color:#64748b;font-weight:700;border:0!important;background:transparent!important}
 
 .label-exp-caption{
   position:absolute;
@@ -668,7 +674,7 @@ input[type="number"]{
 .shelf-label.exp-traditional .label-exp{padding:1mm}
 .shelf-label.exp-both .label-logo-wrap{flex-direction:column;gap:1mm}
 .shelf-label.exp-both .label-logo-wrap .label-logo{flex:0 0 45%;height:45%}
-.shelf-label.exp-both .traditional-grid{height:50%;flex:0 0 50%}
+.shelf-label.exp-both .traditional-grid{height:6mm;flex:0 0 6mm;max-width:100%}
 
 .login-result{
   min-height:22px;
@@ -705,7 +711,7 @@ input[type="number"]{
   body{padding:10px;background:#fff}
   .container{padding:14px;border-radius:0;box-shadow:none;min-height:100vh}
   .logo{width:84px;height:84px;margin-top:-12px;margin-bottom:-20px}
-  .official-header{transform:none;left:0;top:0}
+  .official-header{transform:none}
   .official-header h2,
   .official-header h3{font-size:12px}
   .page-title{font-size:20px;margin-top:28px;margin-bottom:30px}
@@ -1465,6 +1471,7 @@ html,body{overflow-x:hidden}
       <h3 id="officialLine2">King Fahad Hospital - Madinah</h3>
       <h3 id="officialLine3">Pharmaceutical Care Administration</h3>
     </div>
+    <div class="label-pharmacy-name" id="labelPharmacyName" aria-live="polite"></div>
   </div>
 
   <hr>
@@ -2003,10 +2010,12 @@ function initPharmacySelector(){
   if (allowed.indexOf(selectedPharmacyId) === -1) selectedPharmacyId = "";
   selector.innerHTML = '<option value="">Select pharmacy</option>' + allowed.map(function(id){ return '<option value="' + id + '">' + (id === "mail" ? "Mail Pharmacy (MP)" : id.charAt(0).toUpperCase() + id.slice(1) + ' Pharmacy') + '</option>'; }).join("");
   selector.value = selectedPharmacyId;
+  updateLabelPharmacyName();
   selector.disabled = !allowed.length;
   selector.addEventListener("change", function(){
     selectedPharmacyId = selector.value;
     sessionStorage.setItem("selectedPharmacyId", selectedPharmacyId);
+    updateLabelPharmacyName();
     pharmacyRequestVersion += 1;
     centralMedicationList = [];
     centralMedicationIdByName = {};
@@ -2016,6 +2025,13 @@ function initPharmacySelector(){
     renderPreview();
     if (selectedPharmacyId) loadPageData();
   });
+}
+
+function updateLabelPharmacyName(){
+  const target = document.getElementById("labelPharmacyName");
+  const selector = document.getElementById("pharmacySelector");
+  if (!target || !selector) return;
+  target.textContent = selector.value ? (selector.options[selector.selectedIndex]?.textContent || "") : "";
 }
 
 async function postApi(action, payload = {}, includeSession = true){
@@ -3251,7 +3267,6 @@ function createLabelElement(item){
   const location = shelfLocationText(item);
   const qrImageUrl = expType === "traditional" ? "" : buildMedicationQrImageUrl(item.medicationId, highAlert);
   const showTraditional = expType === "traditional" || expType === "both";
-  const expiryTable = qrImageUrl ? buildLabelExpiryTable(item.expiryDates) : "";
 
   if (highAlert){
     label.classList.add(
@@ -3267,9 +3282,6 @@ function createLabelElement(item){
 
   label.innerHTML =
     "<div class=\"label-main\">" +
-      (highAlert
-        ? "<div class=\"high-alert-badge\">HIGH ALERT</div>"
-        : "") +
       (refrigerated
         ? "<div class=\"refrigerated-badge\">REFRIGERATED</div>"
         : "") +
@@ -3286,30 +3298,28 @@ function createLabelElement(item){
             "</span>"
           : "") +
       "</div>" +
+      ((highAlert || lasa)
+        ? "<div class=\"label-tags\">" +
+            (highAlert ? "<div class=\"high-alert-badge\">HIGH ALERT</div>" : "") +
+            (lasa ? "<div class=\"lasa-badge\">LASA</div>" : "") +
+          "</div>"
+        : "") +
       (location ? "<div class=\"label-location\">" + escapeHtml(location) + "</div>" : "") +
-      (lasa ? "<div class=\"lasa-badge\">LASA</div>" : "") +
     "</div>" +
     "<div class=\"label-exp\">" +
       (qrImageUrl
-        ? "<img class=\"label-qr\" src=\"" + escapeHtml(qrImageUrl) + "\" alt=\"Medication QR\">"
+        ? "<img class=\"label-qr\" src=\"" + escapeHtml(qrImageUrl) + "\" alt=\"Medication QR\">" + (expType === "both" ? traditionalGrid : "")
         : traditionalGrid) +
-      expiryTable +
     "</div>" +
     "<div class=\"label-logo-wrap\">" +
       "<img class=\"label-logo\" src=\"../../logo.png\" alt=\"Logo\">" +
-      (expType === "both" ? traditionalGrid : "") +
+      "" +
     "</div>";
 
   if (refrigerated){
     label.classList.add("label-with-details");
   }
   return label;
-}
-
-function buildLabelExpiryTable(dates){
-  const values = Array.isArray(dates) ? dates.map(normalizeDate).filter(Boolean).filter(function(value,index,list){ return list.indexOf(value) === index; }).sort() : [];
-  if (!values.length) return '<div class="label-expiry-table"><span class="label-expiry-empty">N/A</span></div>';
-  return '<div class="label-expiry-table" aria-label="Expiry dates">' + values.map(function(value){ return '<span>' + escapeHtml(value) + '</span>'; }).join("") + '</div>';
 }
 
 function fitAllLabelNames(){
@@ -3343,6 +3353,8 @@ function fitLabelName(element){
     element.querySelector(".medication-details");
   const badge =
     parent.querySelector(".high-alert-badge");
+  const tags =
+    parent.querySelector(".label-tags");
   const parentStyle =
     window.getComputedStyle(parent);
   const rowGap =
@@ -3380,11 +3392,13 @@ function fitLabelName(element){
     const allowedLineHeight =
       Math.ceil(lineHeight * maxLines) + 1;
     const badgeHeight =
-      badge ? badge.offsetHeight + rowGap : 0;
+      badge && !tags ? badge.offsetHeight + rowGap : 0;
+    const tagsHeight =
+      tags ? tags.offsetHeight + rowGap : 0;
     const extraHeight = Array.from(parent.querySelectorAll(".refrigerated-badge"))
       .reduce(function(total, extra){ return total + extra.offsetHeight + rowGap; }, 0);
     const availableNameHeight =
-      Math.max(0, parent.clientHeight - badgeHeight - extraHeight);
+      Math.max(0, parent.clientHeight - badgeHeight - tagsHeight - extraHeight);
     const fitsWidth =
       element.scrollWidth <= parent.clientWidth + 1;
     const fitsHeight =
