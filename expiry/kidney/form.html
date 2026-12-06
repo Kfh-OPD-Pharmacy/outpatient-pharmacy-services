@@ -3440,9 +3440,17 @@ function medicationIdFromQr(rawValue){
   let parsed;
   try { parsed = new URL(String(rawValue || "").trim(), window.location.href); } catch (error) { return ""; }
   const expectedPath = new URL("medication-qr.html", window.location.href).pathname;
-  return parsed.origin === window.location.origin && parsed.pathname === expectedPath
-    ? String(parsed.searchParams.get("medId") || "").trim()
-    : "";
+  const shortPath = new URL("q.html", window.location.href).pathname;
+  if (parsed.origin !== window.location.origin) return "";
+  if (parsed.pathname === expectedPath) return String(parsed.searchParams.get("medId") || "").trim();
+  if (parsed.pathname === shortPath){
+    const pharmacyMap = {k:"kidney",d:"diabetes",o:"outpatient",m:"mail"};
+    const pharmacyId = pharmacyMap[parsed.searchParams.get("p") || ""] || "";
+    return pharmacyId
+      ? String(parsed.searchParams.get("m") || "").trim()
+      : "";
+  }
+  return "";
 }
 
 async function resolveScannedMedicationQr(rawValue){
