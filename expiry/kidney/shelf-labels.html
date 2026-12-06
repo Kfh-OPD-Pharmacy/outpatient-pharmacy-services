@@ -2770,8 +2770,8 @@ function buildMedicationQrImageUrl(medicationId, highAlert){
   const qrUrl = buildMedicationQrUrl(medicationId);
   const foreground =
     highAlert
-      ? "185-28-28"
-      : "22-143-179";
+      ? "B91C1C"
+      : "168FB3";
   const qr = qrcode(0, "M");
   qr.addData(qrUrl, "Byte");
   qr.make();
