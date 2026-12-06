@@ -473,10 +473,9 @@ input[type="number"]{
   -webkit-print-color-adjust:exact;
   print-color-adjust:exact
 }
-.shelf-label::before,.shelf-label::after{content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none;z-index:0}
-.shelf-label::before{height:4.5mm;background:#168fb3;border-radius:50% 50% 2.5mm 2.5mm/45% 45% 2.5mm 2.5mm;transform:translateY(2.3mm) skewX(-8deg)}
-.shelf-label::after{height:2.6mm;background:#78d3df;border-radius:50% 50% 2.5mm 2.5mm/55% 55% 2.5mm 2.5mm;transform:translateY(1.1mm) skewX(7deg)}
 .shelf-label>*{position:relative;z-index:1}
+.shelf-label .label-decor{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.shelf-label .label-decor path{vector-effect:non-scaling-stroke}
 
 /* New physical label sizes: preserve the approved layout while reserving
    enough breathing room for the logo, medication name, and square QR. */
@@ -583,6 +582,7 @@ input[type="number"]{
   -webkit-print-color-adjust:exact;
   print-color-adjust:exact
 }
+.shelf-label .high-alert-badge>span:first-child{display:inline-flex;align-items:center;padding-right:1.2mm;border-right:1px solid rgba(255,255,255,.95)}
 
 .shelf-label .label-tags{--tag-font-size:clamp(5.5pt,calc(var(--label-height) * .11),7pt);--tag-pad-y:clamp(.6mm,calc(var(--label-height) * .018),1mm);--tag-pad-x:clamp(1mm,calc(var(--label-height) * .035),2mm);display:flex;align-items:center;justify-content:center;gap:clamp(.8mm,calc(var(--label-height) * .025),1.5mm);flex-wrap:wrap;width:100%;min-height:0}
 .shelf-label .label-tags .high-alert-badge,.shelf-label .label-tags .lasa-badge{position:static;transform:none;pointer-events:none}
@@ -612,6 +612,8 @@ input[type="number"]{
   print-color-adjust:exact
 }
 .shelf-label .lasa-eye-icon{width:1.15em;height:1.15em;display:block;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shelf-label .lasa-badge .lasa-eye-icon{padding-right:1.2mm;border-right:1px solid #000}
+.shelf-label:not(.high-alert-label) .medication-details{background:#bdeff4;border-radius:999px;padding:.8mm 3mm;color:#168fb3;line-height:1.05}
 
 .label-exp{
   --qr-size:clamp(15mm, calc((var(--label-height) - 11mm) * .85), 22.95mm);
@@ -3327,6 +3329,12 @@ function createLabelElement(item){
     : "";
 
   label.innerHTML =
+    "<svg class=\"label-decor\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\">" +
+      "<path d=\"M0 91 C18 99 30 96 45 91 C61 86 72 96 100 88 L100 100 L0 100 Z\" fill=\"#168fb3\"></path>" +
+      "<path d=\"M0 95 C18 100 35 99 50 94 C66 89 78 97 100 92 L100 100 L0 100 Z\" fill=\"#76d7df\"></path>" +
+      "<path d=\"M58 0 C78 0 91 4 100 14 L100 0 Z\" fill=\"#d7f7f8\"></path>" +
+      "<path d=\"M72 0 C88 2 96 8 100 20 L100 0 Z\" fill=\"#b9eef2\"></path>" +
+    "</svg>" +
     "<div class=\"label-left\">" +
     "<div class=\"label-logo-wrap\">" +
       "<img class=\"label-logo\" src=\"../../logo.png\" alt=\"Logo\">" +
