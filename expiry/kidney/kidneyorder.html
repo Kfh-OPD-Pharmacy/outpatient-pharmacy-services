@@ -2654,9 +2654,17 @@ function resolveScannedMedication(rawValue){
   let parsed;
   try { parsed = new URL(String(rawValue || "").trim(), window.location.href); } catch (error) { parsed = null; }
   const expectedPath = new URL("medication-qr.html", window.location.href).pathname;
-  const medId = parsed && parsed.origin === window.location.origin && parsed.pathname === expectedPath
-    ? String(parsed.searchParams.get("medId") || "").trim()
-    : "";
+  const shortPath = new URL("q.html", window.location.href).pathname;
+  let medId = "";
+  if (parsed && parsed.origin === window.location.origin){
+    if (parsed.pathname === expectedPath){
+      medId = String(parsed.searchParams.get("medId") || "").trim();
+    } else if (parsed.pathname === shortPath){
+      const pharmacyMap = {k:"kidney",d:"diabetes",o:"outpatient",m:"mail"};
+      const pharmacyId = pharmacyMap[parsed.searchParams.get("p") || ""] || "";
+      if (pharmacyId) medId = String(parsed.searchParams.get("m") || "").trim();
+    }
+  }
   const record = medId ? medicationRecordsById[medId] : null;
   if (!record || record.active === false){
     scannedMedicationId = "";
