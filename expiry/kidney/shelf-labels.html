@@ -30,7 +30,7 @@ body{
 .container{
   max-width:980px;
   margin:auto;
-  background:#fff;
+   background:#fff;
   padding:22px;
   border-radius:14px;
   box-shadow:0 10px 25px rgba(0,0,0,.1);
@@ -613,7 +613,6 @@ input[type="number"]{
 }
 .shelf-label .lasa-eye-icon{width:1.15em;height:1.15em;display:block;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .shelf-label .lasa-badge .lasa-eye-icon{padding-right:1.2mm;border-right:1px solid #000}
-.shelf-label:not(.high-alert-label) .medication-details{background:#bdeff4;border-radius:999px;padding:.8mm 3mm;color:#168fb3;line-height:1.05}
 
 .label-exp{
   --qr-size:clamp(15mm, calc((var(--label-height) - 11mm) * .85), 22.95mm);
@@ -627,7 +626,7 @@ input[type="number"]{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  background:#fff;
+   background:transparent;
   overflow:visible;
   position:relative
 }
@@ -3417,10 +3416,8 @@ function fitLabelName(element){
   const widthScale = Number(labelSpec.widthMm || 89) / 89;
   const heightScale = Number(labelSpec.heightMm || 30) / 30;
   const areaScale = Math.sqrt(widthScale * heightScale);
-  const sourceText = element.textContent.trim();
-  const lengthAdjustment = -Math.min(5, Math.max(0, Math.floor(Math.max(0, sourceText.length - 24) / 8) * 0.75));
   const typography = {
-    base:Math.max(16, Math.min(64, 28 * areaScale + lengthAdjustment)),
+    base:Math.max(18, Math.min(96, 38 * areaScale)),
     minimum:Math.max(8, Math.min(14, 10 * Math.min(widthScale, heightScale) + 2))
   };
   let size = typography.base;
