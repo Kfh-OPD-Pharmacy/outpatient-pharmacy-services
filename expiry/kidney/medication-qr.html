@@ -217,6 +217,29 @@ hr{
 .pharmacy-name{margin:16px 0 8px;color:var(--muted);font-size:14px;font-weight:bold;text-align:center}
 .pharmacy-group{margin-top:18px}.pharmacy-group h3{margin:0 0 8px;color:var(--main);font-size:16px}
 
+/* Medication QR visual system: presentation only; data and QR handling remain unchanged. */
+.language-chip{display:block;margin:0 0 4px auto;min-height:34px;padding:6px 14px;box-shadow:0 2px 5px rgba(22,143,179,.12)}
+.page-title{margin:8px 0 10px;font-size:20px;letter-spacing:.01em}
+.card#contentCard{padding:0;background:transparent;border:0;box-shadow:none}
+.med-name{margin:0 auto 16px;max-width:650px;color:#18324b;font-size:27px;letter-spacing:.005em}
+.source-card,.pharmacy-card{overflow:hidden;border:1px solid #d9e5eb;border-radius:14px;background:#fff;box-shadow:0 5px 14px rgba(15,50,75,.07)}
+.source-card{border-color:#168fb3;box-shadow:0 8px 18px rgba(22,143,179,.16)}
+.pharmacy-card{margin-top:10px}
+.source-card-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#168fb3;color:#fff}
+.pharmacy-card-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#f0f8fb;border-bottom:1px solid #dbeaf0;color:#18324b}
+.pharmacy-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.2);font-size:16px}
+.pharmacy-card-head .pharmacy-icon{background:#d8edf5;color:#168fb3}
+.pharmacy-card-title{display:flex;flex-direction:column;min-width:0;gap:2px}
+.pharmacy-card-title strong{font-size:16px;line-height:1.25}.pharmacy-card-title span{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.84}
+.source-card-body,.pharmacy-card-body{padding:12px 14px}
+.source-card .expiry-list,.pharmacy-card .expiry-list{gap:7px}
+.source-card .expiry-row,.pharmacy-card .expiry-row{padding:9px 10px;border-color:#e2edf1;border-radius:9px;background:#fbfdfe}
+.expiry-date{font-size:16px}.status-pill{min-height:22px;padding:3px 10px}
+.empty-expiry{padding:4px 0;text-align:center}.empty-expiry .message{margin:0;font-size:20px;font-weight:800;color:#475569}.empty-expiry-detail{margin:4px 0 0;color:#64748b;font-size:12px}
+.section-title{display:flex;align-items:center;gap:9px;margin:18px 0 10px;text-align:start;font-size:17px}.section-title:after{content:"";height:1px;flex:1;background:#d9e5eb}
+.other-pharmacies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pharmacy-group{margin:0}
+.meta{margin:14px 4px 0;padding:10px 12px;border-radius:9px;background:#f1f7f9;color:#526878;font-size:12px;line-height:1.55}
+
 @media (max-width:700px){
   body{
     padding:0;
@@ -256,6 +279,11 @@ hr{
     grid-template-columns:1fr;
     text-align:center;
   }
+
+  .med-name{font-size:23px;margin-bottom:12px}
+  .other-pharmacies{grid-template-columns:1fr;gap:9px}
+  .source-card-head,.pharmacy-card-head{padding:11px 12px}.source-card-body,.pharmacy-card-body{padding:10px 12px}
+  .source-card .expiry-row,.pharmacy-card .expiry-row{grid-template-columns:minmax(0,1fr) auto;text-align:start;padding:9px 10px}
 }
 </style>
 </head>
@@ -368,8 +396,8 @@ function getPharmacyId(){
 let currentLang = "en";
 const pharmacyNames = {kidney:"Kidney Pharmacy",diabetes:"Diabetes Pharmacy",outpatient:"Outpatient Pharmacy",mail:"Mail Pharmacy (MP)"};
 const translations = {
-  en:{title:"Medication Expiry",source:"Label source pharmacy",other:"Other Pharmacies",pharmacies:"Pharmacies",noExpiry:"N/A",notFound:"Medication not found",view:"View only — expiry dates do not indicate stock availability.",thisMonth:"This Month",soon:"Within 3 Months",safe:"Within Safe Range"},
-  ar:{title:"صلاحية الدواء",source:"الصيدلية مصدر الليبل",other:"الصيدليات الأخرى",pharmacies:"الصيدليات",noExpiry:"غير متوفر",notFound:"الدواء غير موجود",view:"للعرض فقط — تواريخ الصلاحية لا تدل على توفر المخزون.",thisMonth:"هذا الشهر",soon:"خلال 3 أشهر",safe:"ضمن النطاق الآمن"}
+  en:{title:"Medication Expiry",source:"Label Source Pharmacy",other:"Other Pharmacies",pharmacies:"Pharmacies",noExpiry:"N/A",noExpiryRegistered:"No expiry registered",notFound:"Medication not found",view:"View only — expiry dates do not indicate stock availability.",thisMonth:"This Month",soon:"Within 3 Months",safe:"Within Safe Range"},
+  ar:{title:"صلاحية الدواء",source:"الصيدلية مصدر الليبل",other:"الصيدليات الأخرى",pharmacies:"الصيدليات",noExpiry:"غير متوفر",noExpiryRegistered:"لا يوجد تاريخ صلاحية مسجل",notFound:"الدواء غير موجود",view:"للعرض فقط — تواريخ الصلاحية لا تدل على توفر المخزون.",thisMonth:"هذا الشهر",soon:"خلال 3 أشهر",safe:"ضمن النطاق الآمن"}
 };
 
 function t(key){ return translations[currentLang][key]; }
@@ -519,10 +547,22 @@ function statusLabel(bucket){
   return t("safe");
 }
 
-function datesHtml(dates){
+function datesHtml(dates, showEmptyDetail){
   const cleanDates = Array.isArray(dates) ? dates.map(normalizeDate).filter(Boolean).filter(function(date, index, list){ return list.indexOf(date) === index; }).sort() : [];
-  if (!cleanDates.length) return "<p class=\"message\">" + escapeHtml(t("noExpiry")) + "</p>";
+  if (!cleanDates.length) return "<div class=\"empty-expiry\"><p class=\"message\">" + escapeHtml(t("noExpiry")) + "</p>" + (showEmptyDetail ? "<p class=\"empty-expiry-detail\">" + escapeHtml(t("noExpiryRegistered")) + "</p>" : "") + "</div>";
   return "<ul class=\"expiry-list\">" + cleanDates.map(function(date){ const bucket = getBucket(date); return "<li class=\"expiry-row\"><span class=\"expiry-date " + bucket + "\">" + escapeHtml(date) + "</span><span class=\"status-pill " + bucket + "\">" + escapeHtml(statusLabel(bucket)) + "</span></li>"; }).join("") + "</ul>";
+}
+
+function pharmacyCardHtml(item, isSource){
+  const pharmacy = pharmacyName(item && item.pharmacyId);
+  const cardClass = isSource ? "source-card" : "pharmacy-card";
+  const headClass = isSource ? "source-card-head" : "pharmacy-card-head";
+  const bodyClass = isSource ? "source-card-body" : "pharmacy-card-body";
+  const subtitle = isSource ? t("source") : "";
+  return "<section class=\"" + cardClass + "\">" +
+    "<div class=\"" + headClass + "\"><span class=\"pharmacy-icon\" aria-hidden=\"true\">⌖</span><div class=\"pharmacy-card-title\"><strong>" + escapeHtml(pharmacy) + "</strong>" + (subtitle ? "<span>" + escapeHtml(subtitle) + "</span>" : "") + "</div></div>" +
+    "<div class=\"" + bodyClass + "\">" + datesHtml(item && item.expiryDates, isSource) + "</div>" +
+  "</section>";
 }
 
 function renderMedication(name, primary, others, hasPrimary){
@@ -538,10 +578,10 @@ function renderMedication(name, primary, others, hasPrimary){
     "<h2 class=\"med-name" + (highAlert ? " high-alert" : "") + "\">" + escapeHtml(name) + "</h2>";
 
   if (hasPrimary){
-    html += "<p class=\"pharmacy-name\">" + escapeHtml(t("source") + ": " + pharmacyName(primary && primary.pharmacyId)) + "</p>" + datesHtml(primary && primary.expiryDates);
+    html += pharmacyCardHtml(primary, true);
   }
   if (others.length){
-    html += "<h3 class=\"section-title\">" + escapeHtml(hasPrimary ? t("other") : t("pharmacies")) + "</h3>" + others.map(function(item){ return "<section class=\"pharmacy-group\"><h3>" + escapeHtml(pharmacyName(item.pharmacyId)) + "</h3>" + datesHtml(item.expiryDates) + "</section>"; }).join("");
+    html += "<h3 class=\"section-title\">" + escapeHtml(hasPrimary ? t("other") : t("pharmacies")) + "</h3><div class=\"other-pharmacies\">" + others.map(function(item){ return "<div class=\"pharmacy-group\">" + pharmacyCardHtml(item, false) + "</div>"; }).join("") + "</div>";
   }
   if (!hasPrimary && !others.length) html += datesHtml([]);
 
