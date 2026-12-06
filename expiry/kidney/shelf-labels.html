@@ -1597,6 +1597,7 @@ html,body{overflow-x:hidden}
 </div>
 
 <script src="medication-classification.js?v=20261014-lasa"></script>
+<script src="../../qrcode.js"></script>
 <script>
 
 function navigateFresh(target, replaceHistory = false){
@@ -1630,9 +1631,6 @@ const KIDNEY_SESSION_USERNAME_KEY =
 
 const KIDNEY_SESSION_TOKEN_KEY =
   "kidneySessionToken";
-
-const QR_IMAGE_API =
-  "https://api.qrserver.com/v1/create-qr-code/";
 
 const LABEL_SIZES = {
   standard:{
@@ -2769,19 +2767,22 @@ function buildMedicationQrImageUrl(medicationId, highAlert){
     return "";
   }
 
+  const qrUrl = buildMedicationQrUrl(medicationId);
   const foreground =
     highAlert
       ? "185-28-28"
       : "22-143-179";
-
-  return QR_IMAGE_API +
-    "?size=180x180&margin=8" +
-    "&color=" + foreground +
-    "&bgcolor=255-255-255" +
-    "&data=" +
-    encodeURIComponent(
-      buildMedicationQrUrl(medicationId)
-    );
+  const qr = qrcode(0, "M");
+  qr.addData(qrUrl, "Byte");
+  qr.make();
+  const svg = qr.createSvgTag({
+    cellSize:1,
+    margin:4,
+    scalable:true,
+    alt:{text:"Medication QR"},
+    title:{text:"Medication QR"}
+  }).replace('fill="black"', 'fill="#' + foreground + '"');
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
 }
 function normalizeDate(value){
   if (!value){
