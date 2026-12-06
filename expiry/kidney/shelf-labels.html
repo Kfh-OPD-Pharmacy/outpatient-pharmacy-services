@@ -2743,20 +2743,20 @@ function getMedicationIdForName(name){
 function buildMedicationQrUrl(medicationId){
   const pageUrl =
     new URL(
-      "medication-qr.html",
+      "q.html",
       window.location.href
     );
 
-  pageUrl.searchParams.set(
-    "medId",
-    medicationId
-  );
+  pageUrl.searchParams.set("m", medicationId);
 
   if (selectedPharmacyId){
-    pageUrl.searchParams.set(
-      "pharmacyId",
-      selectedPharmacyId
-    );
+    const pharmacyCode = {
+      kidney:"k",
+      diabetes:"d",
+      outpatient:"o",
+      mail:"m"
+    }[selectedPharmacyId] || selectedPharmacyId;
+    pageUrl.searchParams.set("p", pharmacyCode);
   }
 
   return pageUrl.href;
