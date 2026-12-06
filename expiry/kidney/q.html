@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Medication QR</title>
+</head>
+<body>
+<p>Opening medication record…</p>
+<script>
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var medicationId = params.get("m") || "";
+  var pharmacyCode = params.get("p") || "";
+  var pharmacyId = {
+    k:"kidney",
+    d:"diabetes",
+    o:"outpatient",
+    m:"mail"
+  }[pharmacyCode] || "";
+  if (!medicationId || !pharmacyId){
+    document.body.textContent = "Medication QR data is missing.";
+    return;
+  }
+  var target = new URL("medication-qr.html", window.location.href);
+  target.searchParams.set("medId", medicationId);
+  if (pharmacyId) target.searchParams.set("pharmacyId", pharmacyId);
+  window.location.replace(target.href);
+}());
+</script>
+</body>
+</html>
