@@ -618,7 +618,7 @@ input[type="number"]{
 }
 
 .shelf-label.exp-both .label-exp{
-  --expiry-grid-height:clamp(8mm, calc(var(--label-height) * .24), 12.5mm);
+  --expiry-grid-height:clamp(9.5mm, calc(var(--label-height) * .29), 15mm);
   width:var(--qr-size);
   height:100%;
   align-self:stretch;
@@ -689,15 +689,15 @@ input[type="number"]{
 }
 .shelf-label .label-header-divider{width:1px;height:clamp(4mm, calc(var(--label-height) * .11), 6mm);background:#168fb3;flex:0 0 1px}
 .shelf-label .label-header-pharmacy{font-size:clamp(8px,1.4vw,13px);white-space:normal;overflow:visible;text-overflow:clip;flex:1 1 auto;color:#168FB3}
-.shelf-label .traditional-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:125%;max-width:125%;height:100%;border:1px solid #168fb3;background:#fff;color:#111;font-size:clamp(5px,min(calc(var(--label-width) * .045),calc(var(--label-height) * .12)),10px);line-height:.95;font-weight:800;text-align:center;box-sizing:border-box;justify-self:center;overflow:hidden}
-.shelf-label .traditional-grid span{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;overflow:hidden;white-space:nowrap;border-right:1px solid #168fb3;border-bottom:1px solid #168fb3}
+.shelf-label .traditional-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:130%;max-width:none;height:100%;border:1px solid #168fb3;background:#fff;color:#111;font-size:clamp(5px,min(calc(var(--label-width) * .045),calc(var(--label-height) * .12)),10px);line-height:.95;font-weight:800;text-align:center;box-sizing:border-box;justify-self:center;overflow:hidden}
+.shelf-label .traditional-grid span{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:.3mm;overflow:hidden;white-space:nowrap;border-right:1px solid #168fb3;border-bottom:1px solid #168fb3}
 .shelf-label .traditional-grid span:nth-child(6n){border-right:0}
 .shelf-label .traditional-grid span:nth-last-child(-n+6){border-bottom:0;background:#e0f2fe}
 .shelf-label.exp-traditional .label-exp{padding:1mm}
 .shelf-label.exp-both .label-logo-wrap{flex-direction:row;gap:2mm}
 .shelf-label.exp-both .label-logo-wrap .label-logo{flex:0 0 auto}
 .shelf-label.exp-both .traditional-grid{height:var(--expiry-grid-height);flex:0 0 var(--expiry-grid-height);max-width:100%}
-.shelf-label.label-size-large.exp-both .traditional-grid{height:12.5mm;flex-basis:12.5mm}
+.shelf-label.label-size-large.exp-both .traditional-grid{height:15mm;flex-basis:15mm}
 .shelf-label.label-size-standard .label-exp,
 .shelf-label.label-size-small .label-exp,
 .shelf-label.label-size-smallS .label-exp{--qr-size:13mm}
