@@ -616,13 +616,18 @@ input[type="number"]{
   box-sizing:border-box;
   padding:1mm;
   margin-bottom:-2mm;
-  justify-content:space-between;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  justify-items:center;
+  align-items:center;
 }
 .shelf-label.exp-both .label-exp .label-qr{
   width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
   height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
-  flex:0 0 auto;
+  grid-row:1;
+  align-self:center;
 }
+.shelf-label.exp-both .label-exp .traditional-grid{grid-row:2;align-self:end}
 
 .label-qr{
   width:100%;
