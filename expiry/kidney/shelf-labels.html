@@ -454,8 +454,8 @@ input[type="number"]{
   position:relative;
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
-  grid-template-rows:auto minmax(0,1fr);
-  grid-template-areas:"header header" "main expiry";
+  grid-template-rows:minmax(0,1fr);
+  grid-template-areas:"left expiry";
   align-items:center;
   gap:2mm;
   direction:ltr;
@@ -483,7 +483,7 @@ input[type="number"]{
 }
 
 .label-main{
-  grid-area:main;
+  flex:1 1 auto;
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -493,10 +493,11 @@ input[type="number"]{
   min-height:0;
   max-width:100%;
   width:100%;
-  height:100%;
+  height:auto;
   box-sizing:border-box;
   text-align:center
 }
+.label-left{grid-area:left;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;gap:1mm}
 
 .label-name{
   font-size:20px;
@@ -569,7 +570,7 @@ input[type="number"]{
   print-color-adjust:exact
 }
 
-.label-tags{display:flex;align-items:center;justify-content:center;gap:1.5mm;flex-wrap:wrap;width:100%;min-height:0}
+.label-tags{display:flex;align-items:center;justify-content:center;gap:1.5mm;flex-wrap:wrap;width:100%;min-height:0;margin-top:auto}
 .label-tags .high-alert-badge,.label-tags .lasa-badge{position:static;transform:none;pointer-events:none}
 
 
@@ -649,7 +650,7 @@ input[type="number"]{
 }
 
 .label-logo-wrap{
-  grid-area:header;
+  flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:flex-start;
@@ -669,8 +670,6 @@ input[type="number"]{
   max-height:100%;
   object-fit:contain
 }
-.label-header-copy{display:flex;align-items:center;gap:2mm;min-width:0;color:#168fb3;font-weight:800;line-height:1.05;flex:1 1 auto;overflow:visible}
-.label-header-official{font-size:clamp(6px,1vw,9px);white-space:normal;overflow:visible;text-overflow:clip;flex:0 1 auto}
 .label-header-divider{width:1px;height:6mm;background:#168fb3;flex:0 0 1px}
 .label-header-pharmacy{font-size:clamp(8px,1.4vw,13px);white-space:normal;overflow:visible;text-overflow:clip;flex:1 1 auto}
 .traditional-grid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;border:1px solid #168fb3;background:#fff;color:#111;font-size:clamp(6px,1.25vw,9px);line-height:1;font-weight:700;text-align:center}
@@ -3297,6 +3296,12 @@ function createLabelElement(item){
     : "";
 
   label.innerHTML =
+    "<div class=\"label-left\">" +
+    "<div class=\"label-logo-wrap\">" +
+      "<img class=\"label-logo\" src=\"../../logo.png\" alt=\"Logo\">" +
+      "<span class=\"label-header-divider\" aria-hidden=\"true\"></span>" +
+      "<span class=\"label-header-pharmacy\">" + escapeHtml(labelPharmacyDisplayName()) + "</span>" +
+    "</div>" +
     "<div class=\"label-main\">" +
       (refrigerated
         ? "<div class=\"refrigerated-badge\">REFRIGERATED</div>"
@@ -3314,26 +3319,19 @@ function createLabelElement(item){
             "</span>"
           : "") +
       "</div>" +
-      ((highAlert || lasa)
-        ? "<div class=\"label-tags\">" +
-            (highAlert ? "<div class=\"high-alert-badge\">HIGH ALERT</div>" : "") +
-            (lasa ? "<div class=\"lasa-badge\">LASA</div>" : "") +
-          "</div>"
-        : "") +
       (location ? "<div class=\"label-location\">" + escapeHtml(location) + "</div>" : "") +
+    "</div>" +
+    ((highAlert || lasa)
+      ? "<div class=\"label-tags\">" +
+          (highAlert ? "<div class=\"high-alert-badge\">HIGH ALERT</div>" : "") +
+          (lasa ? "<div class=\"lasa-badge\">LASA</div>" : "") +
+        "</div>"
+      : "") +
     "</div>" +
     "<div class=\"label-exp\">" +
       (qrImageUrl
         ? "<img class=\"label-qr\" src=\"" + escapeHtml(qrImageUrl) + "\" alt=\"Medication QR\">" + (expType === "both" ? traditionalGrid : "")
         : traditionalGrid) +
-    "</div>" +
-    "<div class=\"label-logo-wrap\">" +
-      "<img class=\"label-logo\" src=\"../../logo.png\" alt=\"Logo\">" +
-      "<div class=\"label-header-copy\">" +
-        "<span class=\"label-header-official\">Madinah Health Cluster - Pharmaceutical Care</span>" +
-        "<span class=\"label-header-divider\" aria-hidden=\"true\"></span>" +
-        "<span class=\"label-header-pharmacy\">" + escapeHtml(labelPharmacyDisplayName()) + "</span>" +
-      "</div>" +
     "</div>";
 
   if (refrigerated){
@@ -3374,7 +3372,7 @@ function fitLabelName(element){
   const badge =
     parent.querySelector(".high-alert-badge");
   const tags =
-    parent.querySelector(".label-tags");
+    (parent.parentElement || parent).querySelector(".label-tags");
   const parentStyle =
     window.getComputedStyle(parent);
   const rowGap =
