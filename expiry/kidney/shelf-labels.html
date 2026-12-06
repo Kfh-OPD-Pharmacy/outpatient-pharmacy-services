@@ -483,21 +483,20 @@ input[type="number"]{
 }
 
 .label-main{
-  flex:1 1 auto;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:.8mm;
+  gap:1mm;
   min-width:0;
   min-height:0;
   max-width:100%;
   width:100%;
-  height:auto;
+  height:100%;
   box-sizing:border-box;
   text-align:center
 }
-.label-left{grid-area:left;display:flex;flex-direction:column;align-self:stretch;min-width:0;min-height:0;height:100%;gap:1mm}
+.label-left{grid-area:left;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-self:stretch;min-width:0;min-height:0;height:100%;padding:2mm;box-sizing:border-box;row-gap:2mm}
 
 .label-name{
   font-size:20px;
@@ -570,7 +569,7 @@ input[type="number"]{
   print-color-adjust:exact
 }
 
-.label-tags{display:flex;align-items:center;justify-content:center;gap:1.5mm;flex-wrap:wrap;width:100%;min-height:0;margin-top:auto}
+.label-tags{display:flex;align-items:center;justify-content:center;gap:1.5mm;flex-wrap:wrap;width:100%;min-height:0}
 .label-tags .high-alert-badge,.label-tags .lasa-badge{position:static;transform:none;pointer-events:none}
 
 
@@ -3371,8 +3370,6 @@ function fitLabelName(element){
     element.querySelector(".medication-details");
   const badge =
     parent.querySelector(".high-alert-badge");
-  const tags =
-    (parent.parentElement || parent).querySelector(".label-tags");
   const parentStyle =
     window.getComputedStyle(parent);
   const rowGap =
@@ -3410,13 +3407,11 @@ function fitLabelName(element){
     const allowedLineHeight =
       Math.ceil(lineHeight * maxLines) + 1;
     const badgeHeight =
-      badge && !tags ? badge.offsetHeight + rowGap : 0;
-    const tagsHeight =
-      tags ? tags.offsetHeight + rowGap : 0;
+      badge ? badge.offsetHeight + rowGap : 0;
     const extraHeight = Array.from(parent.querySelectorAll(".refrigerated-badge"))
       .reduce(function(total, extra){ return total + extra.offsetHeight + rowGap; }, 0);
     const availableNameHeight =
-      Math.max(0, parent.clientHeight - badgeHeight - tagsHeight - extraHeight);
+      Math.max(0, parent.clientHeight - badgeHeight - extraHeight);
     const fitsWidth =
       element.scrollWidth <= parent.clientWidth + 1;
     const fitsHeight =
