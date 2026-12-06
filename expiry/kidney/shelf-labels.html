@@ -471,9 +471,12 @@ input[type="number"]{
    enough breathing room for the logo, medication name, and square QR. */
 .shelf-label.label-size-smallS{padding:2mm;gap:1mm}
 .shelf-label.label-size-smallS .label-exp{width:calc(17mm * .85);height:calc(17mm * .85);padding:1mm}
+.shelf-label.label-size-smallS.exp-both .label-exp{gap:.5mm}
 .shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
 .shelf-label.label-size-medium .label-exp{width:calc(23mm * .85);height:calc(23mm * .85);padding:1.5mm}
+.shelf-label.label-size-medium.exp-both .label-exp{gap:.8mm}
 .shelf-label.label-size-large .label-exp{width:calc(27mm * .85);height:calc(27mm * .85)}
+.shelf-label.label-size-large.exp-both .label-exp{gap:1.5mm}
 
 .shelf-label.high-alert-label{
   color:#b91c1c
@@ -3246,7 +3249,10 @@ function renderPreview(){
     }
   );
 
-  requestAnimationFrame(fitAllLabelNames);
+  requestAnimationFrame(function(){
+    fitAllLabelNames();
+    fitAllLabelPharmacyNames();
+  });
 }
 
 function createLabelElement(item){
@@ -3343,6 +3349,27 @@ function fitAllLabelNames(){
       fitLabelName(element);
     }
   );
+}
+
+function fitAllLabelPharmacyNames(){
+  document.querySelectorAll(".label-header-pharmacy").forEach(function(element){
+    const parent = element.parentElement;
+    if (!parent) return;
+    const maxSize = 13;
+    const minSize = 7;
+    let low = minSize;
+    let high = maxSize;
+    for (let i = 0; i < 8; i++){
+      const size = (low + high) / 2;
+      element.style.fontSize = size + "px";
+      if (element.scrollWidth <= parent.clientWidth + 1 && element.scrollHeight <= parent.clientHeight + 1){
+        low = size;
+      } else {
+        high = size;
+      }
+    }
+    element.style.fontSize = low + "px";
+  });
 }
 
 function fitLabelName(element){
@@ -3544,6 +3571,7 @@ function printAll(){
 
   setStatus("", "");
   fitAllLabelNames();
+  fitAllLabelPharmacyNames();
   window.print();
 }
 
