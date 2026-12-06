@@ -603,10 +603,15 @@ input[type="number"]{
   font-weight:800;
   white-space:nowrap;
   text-align:center;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:1.2mm;
   pointer-events:none;
   -webkit-print-color-adjust:exact;
   print-color-adjust:exact
 }
+.shelf-label .lasa-eye-icon{width:1.15em;height:1.15em;display:block;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 .label-exp{
   --qr-size:clamp(15mm, calc((var(--label-height) - 11mm) * .85), 22.95mm);
@@ -3350,7 +3355,7 @@ function createLabelElement(item){
     ((highAlert || lasa)
       ? "<div class=\"label-tags\">" +
            (highAlert ? "<div class=\"high-alert-badge\"><span aria-hidden=\"true\">⚠</span><span>HIGH ALERT</span></div>" : "") +
-          (lasa ? "<div class=\"lasa-badge\">LASA</div>" : "") +
+           (lasa ? "<div class=\"lasa-badge\"><svg class=\"lasa-eye-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z\"></path><circle cx=\"12\" cy=\"12\" r=\"2.5\"></circle></svg><span>LASA</span></div>" : "") +
         "</div>"
       : "") +
     "</div>" +
