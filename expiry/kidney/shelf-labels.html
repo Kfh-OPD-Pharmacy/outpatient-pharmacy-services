@@ -471,12 +471,9 @@ input[type="number"]{
    enough breathing room for the logo, medication name, and square QR. */
 .shelf-label.label-size-smallS{padding:2mm;gap:1mm}
 .shelf-label.label-size-smallS .label-exp{width:calc(17mm * .85);height:calc(17mm * .85);padding:1mm}
-.shelf-label.label-size-smallS .label-logo-wrap{width:16mm;height:16mm}
 .shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
 .shelf-label.label-size-medium .label-exp{width:calc(23mm * .85);height:calc(23mm * .85);padding:1.5mm}
-.shelf-label.label-size-medium .label-logo-wrap{width:20mm;height:20mm}
 .shelf-label.label-size-large .label-exp{width:calc(27mm * .85);height:calc(27mm * .85)}
-.shelf-label.label-size-large .label-logo-wrap{width:28mm;height:28mm}
 
 .shelf-label.high-alert-label{
   color:#b91c1c
@@ -651,6 +648,7 @@ input[type="number"]{
 .label-logo-wrap{
   flex:0 0 auto;
   display:flex;
+  align-self:start;
   align-items:center;
   justify-content:flex-start;
   min-width:0;
