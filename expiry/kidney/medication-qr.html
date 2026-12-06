@@ -213,6 +213,10 @@ hr{
   font-size:12px;
 }
 
+.language-chip{border:1px solid var(--main);border-radius:999px;background:#fff;color:var(--main);padding:6px 10px;font-weight:bold;cursor:pointer}
+.pharmacy-name{margin:16px 0 8px;color:var(--muted);font-size:14px;font-weight:bold;text-align:center}
+.pharmacy-group{margin-top:18px}.pharmacy-group h3{margin:0 0 8px;color:var(--main);font-size:16px}
+
 @media (max-width:700px){
   body{
     padding:0;
@@ -269,7 +273,8 @@ hr{
 
   <hr>
 
-  <h1 class="page-title">Expiry Date</h1>
+  <button class="language-chip" id="languageButton" type="button">ع</button>
+  <h1 class="page-title" id="pageTitle">Medication Expiry</h1>
 
   <main class="card" id="contentCard">
     <p class="message" id="messageBox">Loading medication data...</p>
@@ -356,6 +361,28 @@ function getMedId(){
   return new URLSearchParams(window.location.search).get("medId") || "";
 }
 
+function getPharmacyId(){
+  return new URLSearchParams(window.location.search).get("pharmacyId") || "";
+}
+
+let currentLang = "en";
+const pharmacyNames = {kidney:"Kidney Pharmacy",diabetes:"Diabetes Pharmacy",outpatient:"Outpatient Pharmacy",mail:"Mail Pharmacy (MP)"};
+const translations = {
+  en:{title:"Medication Expiry",source:"Label source pharmacy",other:"Other Pharmacies",pharmacies:"Pharmacies",noExpiry:"N/A",notFound:"Medication not found",view:"View only — expiry dates do not indicate stock availability.",thisMonth:"This Month",soon:"Within 3 Months",safe:"Within Safe Range"},
+  ar:{title:"صلاحية الدواء",source:"الصيدلية مصدر الليبل",other:"الصيدليات الأخرى",pharmacies:"الصيدليات",noExpiry:"غير متوفر",notFound:"الدواء غير موجود",view:"للعرض فقط — تواريخ الصلاحية لا تدل على توفر المخزون.",thisMonth:"هذا الشهر",soon:"خلال 3 أشهر",safe:"ضمن النطاق الآمن"}
+};
+
+function t(key){ return translations[currentLang][key]; }
+function pharmacyName(id){ return pharmacyNames[id] || String(id || ""); }
+function applyLanguage(){
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+  document.getElementById("pageTitle").textContent = t("title");
+  document.getElementById("languageButton").textContent = currentLang === "en" ? "ع" : "E";
+}
+document.getElementById("languageButton").addEventListener("click", function(){ currentLang = currentLang === "en" ? "ar" : "en"; applyLanguage(); loadMedication(); });
+applyLanguage();
+
 async function fetchJson(url){
   const response =
     await fetch(url, {
@@ -371,27 +398,21 @@ async function fetchJson(url){
 }
 
 async function loadMedication(){
-  const medId =
-    getMedId();
+  const medId = getMedId();
+  const pharmacyId = getPharmacyId();
 
   if (!medId){
-    renderError(
-      "Medication not found"
-    );
+    renderError(t("notFound"));
     return;
   }
 
   try{
-    const data =
-      await fetchJson(
-        KIDNEY_API_URL +
-        "?action=medicationExpiry&medId=" +
-        encodeURIComponent(
-          medId
-        ) +
-        "&t=" +
-        Date.now()
-      );
+    const detailUrl = new URL(KIDNEY_API_URL);
+    detailUrl.searchParams.set("action", "medicationExpiry");
+    detailUrl.searchParams.set("medId", medId);
+    if (pharmacyId) detailUrl.searchParams.set("pharmacyId", pharmacyId);
+    detailUrl.searchParams.set("t", Date.now());
+    const data = await fetchJson(detailUrl.toString());
 
     if (
       !data ||
@@ -399,38 +420,17 @@ async function loadMedication(){
       !data.medicationId ||
       !data.medicationName
     ){
-      renderError(
-        "Medication not found"
-      );
+      renderError(t("notFound"));
       return;
     }
 
-    const dates =
-      Array.isArray(
-        data.expiryDates
-      )
-        ? data.expiryDates
-            .map(
-              normalizeDate
-            )
-            .filter(Boolean)
-            .filter(
-              function(date, index, list){
-                return list.indexOf(date) === index;
-              }
-            )
-            .sort()
-        : [];
-
-    renderMedication(
-      data.medicationName,
-      dates
-    );
+    const pharmacies = Array.isArray(data.pharmacies) ? data.pharmacies : [];
+    const primary = pharmacyId ? pharmacies.find(function(item){ return item.pharmacyId === pharmacyId; }) : null;
+    const others = pharmacyId ? pharmacies.filter(function(item){ return item.pharmacyId !== pharmacyId; }) : pharmacies;
+    renderMedication(data.medicationName, primary, others, Boolean(pharmacyId));
 
   }catch(error){
-    renderError(
-      "Medication not found"
-    );
+    renderError(t("notFound"));
   }
 }
 
@@ -509,17 +509,23 @@ function getBucket(date){
 
 function statusLabel(bucket){
   if (bucket === "expired"){
-    return "This Month";
+    return t("thisMonth");
   }
 
   if (bucket === "soon"){
-    return "Within 3 Months";
+    return t("soon");
   }
 
-  return "Within Safe Range";
+  return t("safe");
 }
 
-function renderMedication(name, dates){
+function datesHtml(dates){
+  const cleanDates = Array.isArray(dates) ? dates.map(normalizeDate).filter(Boolean).filter(function(date, index, list){ return list.indexOf(date) === index; }).sort() : [];
+  if (!cleanDates.length) return "<p class=\"message\">" + escapeHtml(t("noExpiry")) + "</p>";
+  return "<ul class=\"expiry-list\">" + cleanDates.map(function(date){ const bucket = getBucket(date); return "<li class=\"expiry-row\"><span class=\"expiry-date " + bucket + "\">" + escapeHtml(date) + "</span><span class=\"status-pill " + bucket + "\">" + escapeHtml(statusLabel(bucket)) + "</span></li>"; }).join("") + "</ul>";
+}
+
+function renderMedication(name, primary, others, hasPrimary){
   const card =
     document.getElementById("contentCard");
   const highAlert =
@@ -531,26 +537,16 @@ function renderMedication(name, dates){
       : "") +
     "<h2 class=\"med-name" + (highAlert ? " high-alert" : "") + "\">" + escapeHtml(name) + "</h2>";
 
-  if (!dates.length){
-    html +=
-      "<p class=\"message\">N/A</p>";
-  }else{
-    html +=
-      "<ul class=\"expiry-list\">" +
-      dates.map(function(date){
-        const bucket =
-          getBucket(date);
-
-        return "<li class=\"expiry-row\">" +
-          "<span class=\"expiry-date " + bucket + "\">" + escapeHtml(date) + "</span>" +
-          "<span class=\"status-pill " + bucket + "\">" + statusLabel(bucket) + "</span>" +
-        "</li>";
-      }).join("") +
-      "</ul>";
+  if (hasPrimary){
+    html += "<p class=\"pharmacy-name\">" + escapeHtml(t("source") + ": " + pharmacyName(primary && primary.pharmacyId)) + "</p>" + datesHtml(primary && primary.expiryDates);
   }
+  if (others.length){
+    html += "<h3 class=\"section-title\">" + escapeHtml(hasPrimary ? t("other") : t("pharmacies")) + "</h3>" + others.map(function(item){ return "<section class=\"pharmacy-group\"><h3>" + escapeHtml(pharmacyName(item.pharmacyId)) + "</h3>" + datesHtml(item.expiryDates) + "</section>"; }).join("");
+  }
+  if (!hasPrimary && !others.length) html += datesHtml([]);
 
   html +=
-    "<p class=\"meta\">only view</p>";
+    "<p class=\"meta\">" + escapeHtml(t("view")) + "</p>";
 
   card.innerHTML =
     html;
