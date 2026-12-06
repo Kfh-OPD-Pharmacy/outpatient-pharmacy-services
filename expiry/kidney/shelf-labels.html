@@ -618,7 +618,7 @@ input[type="number"]{
 }
 
 .shelf-label.exp-both .label-exp{
-  --expiry-grid-height:clamp(7mm, calc(var(--label-height) * .21), 11mm);
+  --expiry-grid-height:clamp(8mm, calc(var(--label-height) * .24), 12.5mm);
   width:var(--qr-size);
   height:100%;
   align-self:stretch;
@@ -689,15 +689,15 @@ input[type="number"]{
 }
 .shelf-label .label-header-divider{width:1px;height:clamp(4mm, calc(var(--label-height) * .11), 6mm);background:#168fb3;flex:0 0 1px}
 .shelf-label .label-header-pharmacy{font-size:clamp(8px,1.4vw,13px);white-space:normal;overflow:visible;text-overflow:clip;flex:1 1 auto;color:#168FB3}
-.shelf-label .traditional-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:100%;height:100%;border:1px solid #168fb3;background:#fff;color:#111;font-size:clamp(6px,calc(var(--label-width) * .042),10px);line-height:1;font-weight:700;text-align:center;box-sizing:border-box}
-.shelf-label .traditional-grid span{display:flex;align-items:center;justify-content:center;min-width:0;border-right:1px solid #168fb3;border-bottom:1px solid #168fb3}
+.shelf-label .traditional-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:125%;max-width:125%;height:100%;border:1px solid #168fb3;background:#fff;color:#111;font-size:clamp(6px,calc(var(--label-width) * .048),10px);line-height:1;font-weight:700;text-align:center;box-sizing:border-box;justify-self:center}
+.shelf-label .traditional-grid span{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;border-right:1px solid #168fb3;border-bottom:1px solid #168fb3}
 .shelf-label .traditional-grid span:nth-child(6n){border-right:0}
 .shelf-label .traditional-grid span:nth-last-child(-n+6){border-bottom:0;background:#e0f2fe}
 .shelf-label.exp-traditional .label-exp{padding:1mm}
 .shelf-label.exp-both .label-logo-wrap{flex-direction:row;gap:2mm}
 .shelf-label.exp-both .label-logo-wrap .label-logo{flex:0 0 auto}
 .shelf-label.exp-both .traditional-grid{height:var(--expiry-grid-height);flex:0 0 var(--expiry-grid-height);max-width:100%}
-.shelf-label.label-size-large.exp-both .traditional-grid{height:11mm;flex-basis:11mm}
+.shelf-label.label-size-large.exp-both .traditional-grid{height:12.5mm;flex-basis:12.5mm}
 .shelf-label.label-size-standard .label-exp,
 .shelf-label.label-size-small .label-exp,
 .shelf-label.label-size-smallS .label-exp{--qr-size:13mm}
