@@ -470,12 +470,12 @@ input[type="number"]{
 /* New physical label sizes: preserve the approved layout while reserving
    enough breathing room for the logo, medication name, and square QR. */
 .shelf-label.label-size-smallS{padding:2mm;gap:1mm}
-.shelf-label.label-size-smallS .label-exp{width:calc(17mm * .85);height:calc(17mm * .85);padding:1mm}
+.shelf-label.label-size-smallS .label-exp{width:var(--qr-size);height:var(--qr-size);padding:1mm}
 .shelf-label.label-size-smallS.exp-both .label-exp{gap:.5mm}
 .shelf-label.label-size-medium{padding:2.5mm;gap:1.5mm}
-.shelf-label.label-size-medium .label-exp{width:calc(23mm * .85);height:calc(23mm * .85);padding:1.5mm}
+.shelf-label.label-size-medium .label-exp{width:var(--qr-size);height:var(--qr-size);padding:1.5mm}
 .shelf-label.label-size-medium.exp-both .label-exp{gap:.8mm}
-.shelf-label.label-size-large .label-exp{width:calc(27mm * .85);height:calc(27mm * .85)}
+.shelf-label.label-size-large .label-exp{width:var(--qr-size);height:var(--qr-size)}
 .shelf-label.label-size-large.exp-both .label-exp{gap:1.5mm}
 
 .shelf-label.high-alert-label{
@@ -594,11 +594,12 @@ input[type="number"]{
 }
 
 .label-exp{
+  --qr-size:clamp(15mm, calc((var(--label-height) - 11mm) * .85), 22.95mm);
   grid-area:expiry;
   align-self:center;
   justify-self:center;
-  width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
-  height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  width:var(--qr-size);
+  height:var(--qr-size);
   padding:2mm;
   display:flex;
   flex-direction:column;
@@ -611,7 +612,7 @@ input[type="number"]{
 
 .shelf-label.exp-both .label-exp{
   --expiry-grid-height:clamp(6mm, calc(var(--label-height) * .18), 10mm);
-  width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  width:var(--qr-size);
   height:100%;
   align-self:stretch;
   box-sizing:border-box;
@@ -623,8 +624,8 @@ input[type="number"]{
   align-items:center;
 }
 .shelf-label.exp-both .label-exp .label-qr{
-  width:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
-  height:calc(clamp(16mm, calc(var(--label-height) - 11mm), 27mm) * .85);
+  width:var(--qr-size);
+  height:var(--qr-size);
   grid-row:1;
   align-self:center;
 }
