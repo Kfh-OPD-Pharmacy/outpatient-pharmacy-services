@@ -2703,6 +2703,13 @@ function buildMedicationQrUrl(medicationId){
     medicationId
   );
 
+  if (selectedPharmacyId){
+    pageUrl.searchParams.set(
+      "pharmacyId",
+      selectedPharmacyId
+    );
+  }
+
   return pageUrl.href;
 }
 
