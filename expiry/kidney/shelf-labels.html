@@ -455,7 +455,7 @@ input[type="number"]{
   width:var(--label-width);
   height:var(--label-height);
   background:#fff;
-  border:1px solid #dbe3e8;
+  border:1px solid #168fb3;
   border-radius:2.5mm;
   padding:3mm;
   position:relative;
@@ -473,6 +473,10 @@ input[type="number"]{
   -webkit-print-color-adjust:exact;
   print-color-adjust:exact
 }
+.shelf-label::before,.shelf-label::after{content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none;z-index:0}
+.shelf-label::before{height:4.5mm;background:#168fb3;border-radius:50% 50% 2.5mm 2.5mm/45% 45% 2.5mm 2.5mm;transform:translateY(2.3mm) skewX(-8deg)}
+.shelf-label::after{height:2.6mm;background:#78d3df;border-radius:50% 50% 2.5mm 2.5mm/55% 55% 2.5mm 2.5mm;transform:translateY(1.1mm) skewX(7deg)}
+.shelf-label>*{position:relative;z-index:1}
 
 /* New physical label sizes: preserve the approved layout while reserving
    enough breathing room for the logo, medication name, and square QR. */
@@ -572,6 +576,10 @@ input[type="number"]{
   font-weight:800;
   white-space:nowrap;
   text-align:center;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:1.2mm;
   -webkit-print-color-adjust:exact;
   print-color-adjust:exact
 }
@@ -681,10 +689,10 @@ input[type="number"]{
 }
 
 .shelf-label .label-logo{
-  width:clamp(9.2mm, calc(var(--label-height) * .253), 13.8mm);
+  width:clamp(10.1mm, calc(var(--label-height) * .278), 15.2mm);
   height:auto;
   max-width:100%;
-  max-height:7mm;
+  max-height:7.7mm;
   object-fit:contain
 }
 .shelf-label .label-header-divider{width:1px;height:clamp(4mm, calc(var(--label-height) * .11), 6mm);background:#168fb3;flex:0 0 1px}
@@ -3341,7 +3349,7 @@ function createLabelElement(item){
     "</div>" +
     ((highAlert || lasa)
       ? "<div class=\"label-tags\">" +
-          (highAlert ? "<div class=\"high-alert-badge\">HIGH ALERT</div>" : "") +
+           (highAlert ? "<div class=\"high-alert-badge\"><span aria-hidden=\"true\">⚠</span><span>HIGH ALERT</span></div>" : "") +
           (lasa ? "<div class=\"lasa-badge\">LASA</div>" : "") +
         "</div>"
       : "") +
