@@ -556,11 +556,11 @@ input[type="number"]{
   transform:translateX(-50%);
   flex:0 0 auto;
   max-width:100%;
-  padding:1mm 2mm;
+  padding:var(--tag-pad-y) var(--tag-pad-x);
   border-radius:2mm;
   background:#b91c1c;
   color:#fff;
-  font-size:7pt;
+  font-size:var(--tag-font-size);
   line-height:1;
   font-weight:800;
   white-space:nowrap;
@@ -569,7 +569,7 @@ input[type="number"]{
   print-color-adjust:exact
 }
 
-.label-tags{display:flex;align-items:center;justify-content:center;gap:1.5mm;flex-wrap:wrap;width:100%;min-height:0}
+.label-tags{--tag-font-size:clamp(5.5pt,calc(var(--label-height) * .11),7pt);--tag-pad-y:clamp(.6mm,calc(var(--label-height) * .018),1mm);--tag-pad-x:clamp(1mm,calc(var(--label-height) * .035),2mm);display:flex;align-items:center;justify-content:center;gap:clamp(.8mm,calc(var(--label-height) * .025),1.5mm);flex-wrap:wrap;width:100%;min-height:0}
 .label-tags .high-alert-badge,.label-tags .lasa-badge{position:static;transform:none;pointer-events:none}
 
 
@@ -579,11 +579,11 @@ input[type="number"]{
   bottom:1.5mm;
   transform:translateX(-50%);
   max-width:100%;
-  padding:1mm 2mm;
+  padding:var(--tag-pad-y) var(--tag-pad-x);
   border-radius:2mm;
   background:#FFD600;
   color:#000;
-  font-size:7pt;
+  font-size:var(--tag-font-size);
   line-height:1;
   font-weight:800;
   white-space:nowrap;
@@ -691,6 +691,13 @@ input[type="number"]{
 .shelf-label.exp-both .label-logo-wrap .label-logo{flex:0 0 auto}
 .shelf-label.exp-both .traditional-grid{height:6mm;flex:0 0 6mm;max-width:100%}
 .shelf-label.label-size-large.exp-both .traditional-grid{height:10mm;flex-basis:10mm}
+.shelf-label.label-size-standard .label-exp,
+.shelf-label.label-size-small .label-exp,
+.shelf-label.label-size-smallS .label-exp{--qr-size:13mm}
+.shelf-label.label-size-medium .label-exp,
+.shelf-label.label-size-tall .label-exp{--qr-size:15mm}
+.shelf-label.label-size-large .label-exp,
+.shelf-label.label-size-wide .label-exp{--qr-size:17mm}
 
 .login-result{
   min-height:22px;
@@ -3365,8 +3372,10 @@ function fitAllLabelPharmacyNames(){
   document.querySelectorAll(".label-header-pharmacy").forEach(function(element){
     const parent = element.parentElement;
     if (!parent) return;
-    const maxSize = 13;
-    const minSize = 7;
+    const labelKey = document.getElementById("labelSize").value;
+    const labelSpec = LABEL_SIZES[labelKey] || LABEL_SIZES.standard;
+    const maxSize = Math.min(11, Math.max(8, Number(labelSpec.heightMm || 30) * .18));
+    const minSize = Math.min(8, maxSize);
     let low = minSize;
     let high = maxSize;
     for (let i = 0; i < 8; i++){
@@ -3490,15 +3499,21 @@ function fitLabelName(element){
     return;
   }
 
-  while (size > minimumSize){
-    size =
-      Math.max(minimumSize, size - 0.5);
+  let lowSize = minimumSize;
+  let highSize = size;
+  for (let i = 0; i < 12; i++){
+    const candidate = (lowSize + highSize) / 2;
+    size = candidate;
     applyFontSize();
-
     if (fitsWithinLines(2)){
-      return;
+      lowSize = candidate;
+    } else {
+      highSize = candidate;
     }
   }
+  size = lowSize;
+  applyFontSize();
+  if (fitsWithinLines(2)) return;
 
   if (primaryName){
     primaryName.style.whiteSpace =
