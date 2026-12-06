@@ -396,8 +396,8 @@ function getPharmacyId(){
 let currentLang = "en";
 const pharmacyNames = {kidney:"Kidney Pharmacy",diabetes:"Diabetes Pharmacy",outpatient:"Outpatient Pharmacy",mail:"Mail Pharmacy (MP)"};
 const translations = {
-  en:{title:"Medication Expiry",source:"Label Source Pharmacy",other:"Other Pharmacies",pharmacies:"Pharmacies",noExpiry:"N/A",noExpiryRegistered:"No expiry registered",notFound:"Medication not found",view:"View only — expiry dates do not indicate stock availability.",thisMonth:"This Month",soon:"Within 3 Months",safe:"Within Safe Range"},
-  ar:{title:"صلاحية الدواء",source:"الصيدلية مصدر الليبل",other:"الصيدليات الأخرى",pharmacies:"الصيدليات",noExpiry:"غير متوفر",noExpiryRegistered:"لا يوجد تاريخ صلاحية مسجل",notFound:"الدواء غير موجود",view:"للعرض فقط — تواريخ الصلاحية لا تدل على توفر المخزون.",thisMonth:"هذا الشهر",soon:"خلال 3 أشهر",safe:"ضمن النطاق الآمن"}
+  en:{title:"Medication Expiry",other:"Other Pharmacies",pharmacies:"Pharmacies",noExpiry:"N/A",noExpiryRegistered:"No expiry registered",notFound:"Medication not found",view:"View only — expiry dates do not indicate stock availability.",thisMonth:"This Month",soon:"Within 3 Months",safe:"Within Safe Range"},
+  ar:{title:"صلاحية الدواء",other:"الصيدليات الأخرى",pharmacies:"الصيدليات",noExpiry:"غير متوفر",noExpiryRegistered:"لا يوجد تاريخ صلاحية مسجل",notFound:"الدواء غير موجود",view:"للعرض فقط — تواريخ الصلاحية لا تدل على توفر المخزون.",thisMonth:"هذا الشهر",soon:"خلال 3 أشهر",safe:"ضمن النطاق الآمن"}
 };
 
 function t(key){ return translations[currentLang][key]; }
@@ -558,9 +558,8 @@ function pharmacyCardHtml(item, isSource){
   const cardClass = isSource ? "source-card" : "pharmacy-card";
   const headClass = isSource ? "source-card-head" : "pharmacy-card-head";
   const bodyClass = isSource ? "source-card-body" : "pharmacy-card-body";
-  const subtitle = isSource ? t("source") : "";
   return "<section class=\"" + cardClass + "\">" +
-    "<div class=\"" + headClass + "\"><span class=\"pharmacy-icon\" aria-hidden=\"true\">⌖</span><div class=\"pharmacy-card-title\"><strong>" + escapeHtml(pharmacy) + "</strong>" + (subtitle ? "<span>" + escapeHtml(subtitle) + "</span>" : "") + "</div></div>" +
+    "<div class=\"" + headClass + "\"><span class=\"pharmacy-icon\" aria-hidden=\"true\">⌖</span><div class=\"pharmacy-card-title\"><strong>" + escapeHtml(pharmacy) + "</strong></div></div>" +
     "<div class=\"" + bodyClass + "\">" + datesHtml(item && item.expiryDates, isSource) + "</div>" +
   "</section>";
 }
